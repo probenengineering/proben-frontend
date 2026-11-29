@@ -30,7 +30,7 @@ export function ScheduleEmpty({
   text = "Pick up an open shift below or check your upcoming week.",
   actions = [
     { label: "View my week", variant: "outline", href: "/tasks" },
-    { label: "Browse open shifts", variant: "green", href: "#open-shifts" },
+    { label: "Browse open shifts", variant: "green", href: "/open-shifts" },
   ],
 }: ScheduleEmptyProps) {
   const large = size === "large";

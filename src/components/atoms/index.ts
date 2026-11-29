@@ -14,6 +14,7 @@ export { Checkbox, type CheckboxProps } from "./Checkbox";
 export { Switch, type SwitchProps } from "./Switch";
 export { StatusPill, type StatusPillProps } from "./StatusPill";
 export { StatePill, type StatePillProps, type StatePillTone } from "./StatePill";
+export { FileTypeBadge, type FileTypeBadgeProps } from "./FileTypeBadge";
 export { Textarea, type TextareaProps } from "./Textarea";
 export { TypeTag, type TypeTagProps, type TypeTagTone } from "./TypeTag";
 export { ProgressRing, type ProgressRingProps } from "./ProgressRing";

@@ -46,6 +46,10 @@ export interface ApiShift {
   breakMinutes?: number;
   status: "scheduled" | "cancelled";
   home?: ApiHome;
+  /** Your role on this shift ("Direct Support Professional"); always set by the API. */
+  role?: string;
+  /** The shift is yours (GET /shifts can include teammates' shifts for managers). */
+  isMine?: boolean;
 }
 
 /** pending_approval: a manual clock-in request is waiting for a manager. */
@@ -59,6 +63,8 @@ export interface ApiAttendance {
     shiftId: string;
     clockedInAt: string;
     clockedOutAt?: string | null;
+    /** The clock-in passed the home's location check. */
+    locationVerified?: boolean;
     breakStartedAt?: string | null;
     breakSeconds?: number;
     shiftEndsAt?: string;

@@ -50,6 +50,7 @@ export function buildTodaySchedule(input: ScheduleInput): TodayScheduleProps {
         (record?.shiftId === s.id && !!record.clockedOutAt) || now >= Date.parse(s.endsAt);
       return {
         id: `shift-${s.id}`,
+        shiftId: s.id as string | undefined,
         startsAt: s.startsAt,
         time: timeRange(s.startsAt, s.endsAt, tz),
         title: `Shift · ${s.home?.name ?? s.title}`,
@@ -59,6 +60,7 @@ export function buildTodaySchedule(input: ScheduleInput): TodayScheduleProps {
     }),
     ...events.filter(onDay(today)).map((e) => ({
       id: `event-${e.id}`,
+      shiftId: undefined,
       startsAt: e.startsAt,
       time: timeRange(e.startsAt, e.endsAt, tz),
       title: e.title,
@@ -87,7 +89,14 @@ export function buildTodaySchedule(input: ScheduleInput): TodayScheduleProps {
     done: items.filter((item) => item.status === "completed").length,
     total: items.length,
     days,
-    items: items.map(({ id, time, title, color, status }) => ({ id, time, title, color, status })),
+    items: items.map(({ id, shiftId, time, title, color, status }) => ({
+      id,
+      shiftId,
+      time,
+      title,
+      color,
+      status,
+    })),
     nowAt: nowAt === -1 ? items.length : nowAt,
     nowLabel: formatTime(now, tz),
   };

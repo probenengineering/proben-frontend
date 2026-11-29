@@ -18,11 +18,13 @@ export interface TodayScheduleProps {
   done: number;
   total: number;
   days: WeekStripDay[];
-  items: (AgendaItemProps & { id: string })[];
+  /** `shiftId` marks a shift, which opens the View shift drawer through `onOpenShift`. */
+  items: (AgendaItemProps & { id: string; shiftId?: string })[];
   /** Index in `items` the now line goes before (items.length = after all); null = hide it. */
   nowAt: number | null;
   /** "11:10 AM". */
   nowLabel: string;
+  onOpenShift?: (shiftId: string) => void;
 }
 
 export function TodaySchedule({
@@ -33,9 +35,16 @@ export function TodaySchedule({
   items,
   nowAt,
   nowLabel,
+  onOpenShift,
 }: TodayScheduleProps) {
   const now = <NowIndicator key="now" time={nowLabel} />;
-  const rows = items.map((item) => <AgendaItem key={item.id} {...item} />);
+  const rows = items.map(({ id, shiftId, ...item }) => (
+    <AgendaItem
+      key={id}
+      {...item}
+      onClick={shiftId && onOpenShift ? () => onOpenShift(shiftId) : undefined}
+    />
+  ));
   if (nowAt !== null) rows.splice(nowAt, 0, now);
 
   return (

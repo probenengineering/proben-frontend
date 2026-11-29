@@ -9,6 +9,7 @@ import { getAccessToken, sessionEnded } from "@/lib/auth/session";
 import {
   commandCenter,
   getTodayOverview,
+  listAttendanceHistory,
   listEvents,
   listOpenShifts,
   listShifts,
@@ -19,6 +20,7 @@ import type { ApiAttendance, ApiShift } from "@/lib/command-center/types";
 import type { ScheduledShift } from "@/lib/shift-clock/types";
 
 import { buildTodaySchedule, toOpenShiftCard, weekStart } from "./dashboard-schedule";
+import { type ShiftDetail, toShiftDetail } from "./shift-detail";
 
 // Data for the v2 Home "Overview" from the Command Center API: the clock's shift (GET /overview
 // for today), this week's shifts and events for the schedule card, and open shifts (next 14
@@ -32,6 +34,8 @@ export interface DashboardOverview {
   /** "Fri, 26 Oct · 8:00 AM at Oakridge Group Home" (within the next two weeks). */
   nextShift?: string;
   schedule: TodayScheduleProps | null;
+  /** Today's shifts, for the View shift drawer opened from Today's schedule. */
+  shiftDetails: ShiftDetail[];
   /** The open shifts shown on Home (a preview). */
   openShifts: OpenShiftsProps["items"];
   /** Total open shifts available, for the "N available" pill. */
@@ -42,6 +46,7 @@ export const EMPTY_OVERVIEW: DashboardOverview = {
   shift: null,
   attendance: null,
   schedule: null,
+  shiftDetails: [],
   openShifts: [],
   openShiftsAvailable: 0,
 };
@@ -60,10 +65,15 @@ export const getDashboardOverview = cache(async (): Promise<DashboardOverview> =
       to: startOfDay(addDays(weekStart(today), 7), tz),
     };
     // Shifts run two weeks so the "Next shift" note can look past this week.
-    const [shifts, events, open] = await Promise.all([
+    const [shifts, events, open, history] = await Promise.all([
       listShifts({ from: week.from, to: startOfDay(addDays(weekStart(today), 14), tz) }),
       listEvents(week),
       listOpenShifts({ from: now, to: now + 14 * DAY }),
+      // Today's saved clock-ins, for the View shift drawer (clocked in / out, location check).
+      listAttendanceHistory({
+        from: startOfDay(today, tz),
+        to: startOfDay(addDays(today, 1), tz),
+      }).catch(() => null),
     ]);
     const todays = overview.schedule.items.filter((s) => s.status !== "cancelled");
     const clock = await clockShift(todays, overview.attendance, Date.parse(overview.serverTime));
@@ -85,6 +95,9 @@ export const getDashboardOverview = cache(async (): Promise<DashboardOverview> =
         events: events.items,
         attendance: overview.attendance,
       }),
+      shiftDetails: shifts.items
+        .filter((s) => s.status !== "cancelled" && dayKey(s.startsAt, tz) === today)
+        .map((s) => toShiftDetail(s, tz, history?.items ?? [])),
       openShifts: openItems.slice(0, OPEN_SHIFT_PREVIEW).map((s) => toOpenShiftCard(s, tz)),
       openShiftsAvailable: open.total ?? openItems.length,
     };

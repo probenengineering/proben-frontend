@@ -234,7 +234,7 @@ export async function quickActionsAction(): Promise<QuickAction[]> {
     id: "shifts",
     title: "Pick up an open shift",
     detail: n ? `${n} open ${n === 1 ? "shift" : "shifts"} this week` : "No open shifts this week",
-    href: "/#open-shifts",
+    href: "/open-shifts",
   });
   actions.push({
     id: "message",

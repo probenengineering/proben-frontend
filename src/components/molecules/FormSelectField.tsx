@@ -25,6 +25,8 @@ export interface FormSelectFieldProps {
   required?: boolean;
   disabled?: boolean;
   error?: ReactNode;
+  /** Helper under the box (Inter 13/18 slate-500), hidden while there's an error. */
+  helper?: ReactNode;
 }
 
 function summary(value: string[], placeholder: string) {
@@ -42,6 +44,7 @@ export function FormSelectField({
   required,
   disabled,
   error,
+  helper,
 }: FormSelectFieldProps) {
   const [open, setOpen] = useState(false);
   const pick = (option: string) => {
@@ -54,7 +57,7 @@ export function FormSelectField({
   };
 
   return (
-    <FormFieldShell label={label} required={required} error={error}>
+    <FormFieldShell label={label} required={required} error={error} helper={helper}>
       <Popover open={open} onOpenChange={(next) => !disabled && setOpen(next)}>
         <PopoverTrigger
           disabled={disabled}

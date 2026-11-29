@@ -4,8 +4,7 @@ import Link from "next/link";
 
 import { Button, ProgressRing, StatePill } from "@/components/atoms";
 import { ClockStat } from "@/components/molecules";
-import { useShiftClock } from "@/hooks/useShiftClock";
-import type { ApiAttendance } from "@/lib/command-center/types";
+import type { ShiftClockState } from "@/hooks/useShiftClock";
 import type { ScheduledShift } from "@/lib/shift-clock/types";
 import type { ClockButtonView } from "@/lib/shift-clock/view";
 import { cn } from "@/lib/utils";
@@ -18,15 +17,11 @@ import { ClockOutDialog } from "./ClockOutDialog";
 // States: 60:9785 not clocked in, 60:9901 clock-in failed, 60:10017 clocked in, 60:10133 on break,
 // 60:10249 back from break, plus overtime, shift complete and no shift from the component.
 // Below sm (agreed, not in Figma) the details sit under the ring.
+// The clock state comes from the parent (useShiftClock) so the View shift drawer shares it.
 export interface ClockCardProps {
   /** null = no shift today. */
   shift: ScheduledShift | null;
-  /** The live clock from GET /attendance; null when signed out or it couldn't load. */
-  attendance: ApiAttendance | null;
-  /** Open shifts count, for the no-shift note. */
-  openShiftsAvailable: number;
-  /** "Fri, 26 Oct · 8:00 AM at Oakridge Group Home", for the Shift complete note. */
-  nextShift?: string;
+  clock: ShiftClockState;
 }
 
 function ClockButton({ label, variant, onClick, href }: ClockButtonView) {
@@ -44,13 +39,8 @@ function ClockButton({ label, variant, onClick, href }: ClockButtonView) {
   );
 }
 
-export function ClockCard({ shift, attendance, openShiftsAvailable, nextShift }: ClockCardProps) {
-  const { view, confirmIn, confirmOut } = useShiftClock(
-    shift,
-    attendance,
-    openShiftsAvailable,
-    nextShift,
-  );
+export function ClockCard({ shift, clock }: ClockCardProps) {
+  const { view, confirmIn, confirmOut } = clock;
   const [clockIn, clockOut, shiftStat, breakStat] = view.stats;
 
   return (

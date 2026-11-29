@@ -4,7 +4,8 @@ import { Button, DateBadge } from "@/components/atoms";
 
 // Figma "Open Shift Card" (60:5660): 12px-radius card with a 44px green date badge, home, then
 // "7:00 AM – 3:00 PM · Madison, WI", and a "Pick up" pill. Hover: slate-50 fill, grey-300 border,
-// and Pick up turns green. Picking up isn't wired yet (no logic until asked).
+// and Pick up turns green. The card and Pick up open the shift's drawer in Open shifts, where
+// picking up is confirmed.
 export interface OpenShiftCardProps {
   /** "FRI". */
   weekday: string;
@@ -33,6 +34,8 @@ export function OpenShiftCard({ weekday, day, home, meta, href = "#" }: OpenShif
         variant="outline"
         size="pill-sm"
         className="relative z-10 group-hover:border-green-500 group-hover:bg-green-500 group-hover:text-white"
+        render={<Link href={href} tabIndex={-1} />}
+        nativeButton={false}
       >
         Pick up
       </Button>

@@ -15,6 +15,8 @@ export interface FormTextAreaFieldProps {
   placeholder?: string;
   required?: boolean;
   error?: ReactNode;
+  /** Helper under the box, e.g. "Optional." (hidden while there's an error). */
+  helper?: ReactNode;
 }
 
 export function FormTextAreaField({
@@ -24,10 +26,11 @@ export function FormTextAreaField({
   placeholder,
   required,
   error,
+  helper,
 }: FormTextAreaFieldProps) {
   const id = useId();
   return (
-    <FormFieldShell label={label} htmlFor={id} required={required} error={error}>
+    <FormFieldShell label={label} htmlFor={id} required={required} error={error} helper={helper}>
       <textarea
         id={id}
         value={value}

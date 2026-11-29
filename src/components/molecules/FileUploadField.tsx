@@ -10,15 +10,26 @@ import { showToast } from "@/lib/toast";
 // 16 × 14 padding, 12px gap; 20px upload icon, "Upload files" (Semi Bold 14/20 green-ink) over
 // "PDF, JPG, or PNG, up to 10 MB each." (12/17 slate-500). Picked files are listed underneath
 // (no Figma frame); other types or larger files are refused with a toast. UI only: not uploaded.
+// `title` and `hint` change the text (Time off "Attach a supporting document", 126:27460).
 export interface FileUploadFieldProps {
   files: File[];
   onChange: (files: File[]) => void;
+  title?: string;
+  hint?: string;
+  /** Pick several files at once (default). */
+  multiple?: boolean;
 }
 
 const TYPES = ["application/pdf", "image/jpeg", "image/png"];
 const MAX = 10 * 1024 * 1024;
 
-export function FileUploadField({ files, onChange }: FileUploadFieldProps) {
+export function FileUploadField({
+  files,
+  onChange,
+  title = "Upload files",
+  hint = "PDF, JPG, or PNG, up to 10 MB each.",
+  multiple = true,
+}: FileUploadFieldProps) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const add = (list: FileList | null) => {
@@ -46,8 +57,8 @@ export function FileUploadField({ files, onChange }: FileUploadFieldProps) {
       >
         <Icon name="upload-photo-20" />
         <span className="flex flex-col">
-          <span className="type-ui-14 font-semibold text-green-ink">Upload files</span>
-          <span className="type-ui-12-17 text-slate-500">PDF, JPG, or PNG, up to 10 MB each.</span>
+          <span className="type-ui-14 font-semibold text-green-ink">{title}</span>
+          <span className="type-ui-12-17 text-slate-500">{hint}</span>
         </span>
       </button>
       {files.length > 0 && (
@@ -76,7 +87,7 @@ export function FileUploadField({ files, onChange }: FileUploadFieldProps) {
       <input
         ref={input}
         type="file"
-        multiple
+        multiple={multiple}
         hidden
         accept=".pdf,image/jpeg,image/png"
         onChange={(e) => {

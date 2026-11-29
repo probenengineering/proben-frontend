@@ -168,6 +168,8 @@
   --color-staff-teal-50: #ccfbef; /* teal initials tint (Home assignments 103:20986) */
   --color-staff-teal: #0e9384;
   --color-staff-blue: #1570ef; /* blue initials on info-50 (staff task drawer 103:17775) */
+  --color-file-doc: #1570ef; /* DOCX file badge (My documents 126:28434) */
+  --color-file-viewer: #eef0f3; /* document preview area (My documents 126:28503) */
 
   /* Modal shadow (Figma 60:10838): 0 20 48 -8 #0F1729 @ 20% */
   --shadow-modal: 0 20px 48px -8px rgb(15 23 41 / 0.2);
@@ -183,6 +185,7 @@
   --shadow-field-focus: 0 0 0 4px rgb(132 196 65 / 0.18); /* focused staff form field (Figma 103:18686) */
   --shadow-toggle-knob: 0 1px 2px rgb(16 24 40 / 0.1); /* Toggle knob (Figma 103:18711) */
   --shadow-side-drawer: 0 12px 40px 0 rgb(15 23 41 / 0.18); /* Assign homes drawer (Figma 103:19806) */
+  --shadow-dialog: 0 20px 48px 0 rgb(15 23 41 / 0.2); /* Cancel time off modal (Figma 126:28072) */
   --shadow-row-menu: 0 12px 32px -4px rgb(15 23 41 / 0.14); /* staff row ⋯ menu (Figma 103:18467) */
   /* Selected calendar event (Figma 60:7667): 0 6 16 -2 #6E29D9 @ 25% */
   --shadow-event-selected: 0 6px 16px -2px rgb(110 41 217 / 0.25);
@@ -546,6 +549,11 @@
   font-family: var(--font-family-inter);
   font-size: 0.6875rem; /* 11px, now line */
   line-height: 1rem; /* 16px */
+}
+@utility type-ui-8-11 {
+  font-family: var(--font-family-inter);
+  font-size: 0.5rem; /* 8px, file type badge label (My documents 126:28357) */
+  line-height: 0.6875rem; /* 11px */
 }
 @utility type-ui-10 {
   font-family: var(--font-family-inter);

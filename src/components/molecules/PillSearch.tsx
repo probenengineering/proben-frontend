@@ -10,19 +10,28 @@ export interface PillSearchProps {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
+  /** "lg" (My documents search 126:28331): 18px icon, 10px gap, 14px sides. */
+  size?: "md" | "lg";
   className?: string;
 }
 
-export function PillSearch({ value, onChange, placeholder, className }: PillSearchProps) {
+export function PillSearch({
+  value,
+  onChange,
+  placeholder,
+  size = "md",
+  className,
+}: PillSearchProps) {
   return (
     <label
       className={cn(
-        "flex h-9 items-center gap-2 rounded-full border bg-white pr-2.5 pl-3.5",
+        "flex h-9 items-center rounded-full border bg-white pl-3.5",
+        size === "lg" ? "gap-2.5 pr-3.5" : "gap-2 pr-2.5",
         value ? "border-green-500 shadow-[0_0_0_3px_rgb(133_196_64/0.22)]" : "border-grey-300",
         className,
       )}
     >
-      <Icon name="search" size={16} />
+      {size === "lg" ? <Icon name="search-18" size={18} /> : <Icon name="search" size={16} />}
       <input
         type="search"
         value={value}

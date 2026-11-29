@@ -21,6 +21,8 @@ export interface FilterSelectOption<T extends string> {
   count?: number;
   /** Dot colour class shown in the menu, e.g. "bg-danger-500". */
   dot?: string;
+  /** Menu section ("Home", "Role"): a divider and the heading before its first option. */
+  group?: string;
 }
 
 export interface FilterSelectProps<T extends string> {
@@ -101,12 +103,16 @@ export function FilterSelect<T extends string>({
         )}
         {options.map((o, i) => {
           const selected = o.id === value;
+          const startsGroup = !!o.group && o.group !== options[i - 1]?.group;
           return (
             <Fragment key={o.id}>
-              {divideFirst && i === 1 && (
+              {i > 0 && ((divideFirst && i === 1) || startsGroup) && (
                 <span aria-hidden className="py-1">
                   <span className="block h-px bg-slate-200" />
                 </span>
+              )}
+              {startsGroup && (
+                <p className="py-1.5 pl-2.5 type-ui-12 font-medium text-slate-500">{o.group}</p>
               )}
               <button
                 type="button"

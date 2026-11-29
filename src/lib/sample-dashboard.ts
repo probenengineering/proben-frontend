@@ -11,10 +11,10 @@ export const DASHBOARD_TABS: DashboardTab[] = [
 ];
 
 export const QUICK_ACTIONS: { icon: IconName; label: string; href?: string }[] = [
-  { icon: "calendar-2", label: "Request time off" },
-  { icon: "document-text-16", label: "View my documents" },
+  { icon: "calendar-2", label: "Request time off", href: "/time-off/new" },
+  { icon: "document-text-16", label: "View my documents", href: "/documents" },
   { icon: "message", label: "Read my messages", href: "/messages" },
-  { icon: "menu-board", label: "Pick up open shift" },
+  { icon: "menu-board", label: "Pick up open shift", href: "/open-shifts" },
   { icon: "setting-2-16", label: "Profile settings" },
 ];
 

@@ -217,7 +217,22 @@ export type IconName =
   | "edit-white-18"
   | "task-all-white-18"
   | "house-green-20"
-  | "role-tile-16";
+  | "role-tile-16"
+  | "clock-blue-18"
+  | "clock-green-18"
+  | "calendar-white-18"
+  | "calendar-green-28"
+  | "download-grey-18"
+  | "download-white-18"
+  | "search-18"
+  | "stat-documents-16"
+  | "stat-recent-16"
+  | "stat-action-16"
+  | "stat-calendar-16"
+  | "info-blue-18"
+  | "tick-circle-green-18"
+  | "warning-red-18"
+  | "info-red-dark-18";
 
 export interface IconProps {
   name: IconName;

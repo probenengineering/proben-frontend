@@ -134,7 +134,7 @@ export function buildClockView(input: ClockViewInput): ShiftClockView {
         stat("Shift", "Not scheduled"),
         stat("Break", EMPTY, "empty"),
       ],
-      actions: [{ label: "Find open shifts", variant: "green", href: "#open-shifts" }],
+      actions: [{ label: "Find open shifts", variant: "green", href: "/open-shifts" }],
       note:
         open > 0 ? { text: `${open} open shift${open === 1 ? "" : "s"} available.` } : undefined,
     };

@@ -19,6 +19,8 @@ export interface ShiftClock {
   attendanceId: string | null;
   /** Overtime approval for this session, once requested. */
   overtimeRequest: "pending" | "approved" | "rejected" | null;
+  /** The clock-in passed the home's location check (null = not known). */
+  locationVerified: boolean | null;
 }
 
 /** The scheduled shift the clock runs against. */
@@ -58,4 +60,5 @@ export const EMPTY_CLOCK: ShiftClock = {
   syncedAt: 0,
   attendanceId: null,
   overtimeRequest: null,
+  locationVerified: null,
 };

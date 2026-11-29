@@ -11,7 +11,7 @@ import { formatTime } from "@/lib/command-center/time";
 import { deriveTotals, distanceMeters, fromAttendance } from "@/lib/shift-clock/derive";
 import { formatDuration, formatMinutes } from "@/lib/shift-clock/format";
 import { runClockAction, type ClockAction } from "@/lib/shift-clock/store";
-import { EMPTY_CLOCK, type ScheduledShift } from "@/lib/shift-clock/types";
+import { EMPTY_CLOCK, type ScheduledShift, type ShiftClock } from "@/lib/shift-clock/types";
 import { buildClockView, type ClockInFailure, type ShiftClockView } from "@/lib/shift-clock/view";
 import { showToast } from "@/lib/toast";
 
@@ -25,6 +25,13 @@ export interface ClockOutSummary {
 
 export interface ShiftClockState {
   view: ShiftClockView;
+  /** The live clock and the ticking device time, for the View shift drawer. */
+  clock: ShiftClock;
+  now: number;
+  /** An action is saving. */
+  busy: boolean;
+  /** Clock in and out open their confirmation modals; break actions run straight away. */
+  on: { clockIn: () => void; takeBreak: () => void; endBreak: () => void; clockOut: () => void };
   /** The "Clock in for your shift?" modal (Figma 60:10721). */
   confirmIn: {
     open: boolean;
@@ -116,6 +123,12 @@ export function useShiftClock(
     }
   };
 
+  const on = {
+    clockIn: () => setConfirmingIn(true),
+    takeBreak: () => void run("break"),
+    endBreak: () => void run("resume"),
+    clockOut: () => setConfirmingOut(true),
+  };
   const view = buildClockView({
     clock,
     shift,
@@ -124,12 +137,9 @@ export function useShiftClock(
     openShiftsAvailable,
     nextShift,
     on: {
-      clockIn: () => setConfirmingIn(true),
+      ...on,
       requestManualClockIn: () => void run("manual-clock-in", lastLocation),
       requestOvertime: () => void requestOvertime(),
-      takeBreak: () => void run("break"),
-      endBreak: () => void run("resume"),
-      clockOut: () => setConfirmingOut(true),
     },
   });
 
@@ -146,6 +156,10 @@ export function useShiftClock(
 
   return {
     view,
+    clock,
+    now,
+    busy,
+    on,
     confirmIn: {
       open: confirmingIn,
       setOpen: setConfirmingIn,

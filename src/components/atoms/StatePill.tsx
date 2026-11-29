@@ -18,19 +18,24 @@ export type StatePillTone = keyof typeof tones;
 export interface StatePillProps {
   children: ReactNode;
   tone?: StatePillTone;
+  /** The 6px dot (off for My documents' New / Sign by pills, Figma 126:28368: 8px sides). */
+  dot?: boolean;
   className?: string;
 }
 
-export function StatePill({ children, tone = "neutral", className }: StatePillProps) {
+export function StatePill({ children, tone = "neutral", dot = true, className }: StatePillProps) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full py-[3px] pr-2.5 pl-2 type-ui-12 font-medium whitespace-nowrap",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full py-[3px] pl-2 type-ui-12 font-medium whitespace-nowrap",
+        dot ? "pr-2.5" : "pr-2",
         tones[tone].pill,
         className,
       )}
     >
-      <span className={cn("size-1.5 shrink-0 rounded-full", tones[tone].dot)} aria-hidden />
+      {dot && (
+        <span className={cn("size-1.5 shrink-0 rounded-full", tones[tone].dot)} aria-hidden />
+      )}
       {children}
     </span>
   );

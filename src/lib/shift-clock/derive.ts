@@ -52,6 +52,7 @@ export function fromAttendance(api: ApiAttendance, receivedAt: number): ShiftClo
     syncedAt: receivedAt,
     attendanceId: record.id,
     overtimeRequest: record.overtimeRequest ?? null,
+    locationVerified: record.locationVerified ?? null,
   };
 }
 

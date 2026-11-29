@@ -8,6 +8,7 @@ import { authedRequest } from "@/lib/auth/session";
 
 import { addDays, dayKey, FALLBACK_TIMEZONE, startOfDay } from "./time";
 import type {
+  ApiAttendance,
   ApiHomeResource,
   ApiHomeUpdate,
   ApiEvent,
@@ -50,6 +51,10 @@ export const listShifts = (r: Range) =>
 /** `from`/`to` are required here even though Swagger marks them optional. */
 export const listOpenShifts = (r: Range) =>
   commandCenter<Page<ApiShift>>(`/shifts/open?${range(r)}&limit=100`);
+
+/** Your saved attendance records (one per shift worked) in a range. */
+export const listAttendanceHistory = (r: Range) =>
+  commandCenter<Page<ApiAttendance>>(`/attendance/history?${range(r)}&limit=100`);
 
 export const listEvents = (r: Range) =>
   commandCenter<Page<ApiEvent>>(`/events?${range(r)}&limit=100`);

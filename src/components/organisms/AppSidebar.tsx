@@ -7,14 +7,16 @@ import { cn } from "@/lib/utils";
 import { CurrentUserCard } from "./CurrentUserCard";
 import { MessagesMenuItem } from "./MessagesMenuItem";
 import { StaffNavSection } from "./StaffNavSection";
+import { StafferNavGroup } from "./StafferNavGroup";
 
 // Figma component "Sidebar": 272px with labels, or 82px icons-only when collapsed (chat open).
-// The item for the current route is highlighted peach (Figma: Home on the Tasks screens): Home
-// for the dashboard and its tabs, Messages for chats, Notifications for the inbox.
+// The item for the current route is highlighted peach: Home for the dashboard, Messages for
+// chats, Notifications for the inbox; Staffer and Staff management highlight their sub-pages.
 // Inside the flat shell (Notifications frames) it turns white and shows a search field (not wired
 // to anything yet), picked with CSS :has().
-// The dashboard and its tabs (Overview, Today's Schedule, My Tasks, My Homes).
-const HOME_PATHS = ["/", "/schedule", "/tasks", "/homes"];
+// Only the dashboard itself: its other tabs (Today's Schedule, My Tasks, My Homes) are also
+// Staffer pages, highlighted there instead.
+const HOME_PATHS = ["/"];
 
 export interface AppSidebarProps {
   collapsed?: boolean;
@@ -69,6 +71,8 @@ export function AppSidebar({ collapsed }: AppSidebarProps) {
               >
                 <MessagesMenuItem {...item} />
               </Suspense>
+              {/* Everyone's own work (Figma 126:27289); Staff management is for managing others. */}
+              <StafferNavGroup {...item} />
               {/* Only for people with Staff management access (no placeholder: most staff don't). */}
               <Suspense fallback={null}>
                 <StaffNavSection {...item} />

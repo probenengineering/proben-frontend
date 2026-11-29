@@ -12,10 +12,22 @@ export interface StaffSummaryRowProps {
   divider?: boolean;
   /** 120px label (profile Contact & employment, 103:19003) instead of 140px. */
   narrow?: boolean;
+  /** 110px label (View shift details, 126:26572). */
+  compact?: boolean;
+  /** 100px label (Open shift details 126:29064, "Pick up this shift?" summary 126:29207). */
+  small?: boolean;
   roomy?: boolean;
 }
 
-export function StaffSummaryRow({ label, children, divider, narrow, roomy }: StaffSummaryRowProps) {
+export function StaffSummaryRow({
+  label,
+  children,
+  divider,
+  narrow,
+  compact,
+  small,
+  roomy,
+}: StaffSummaryRowProps) {
   return (
     <div
       className={cn(
@@ -24,7 +36,12 @@ export function StaffSummaryRow({ label, children, divider, narrow, roomy }: Sta
         divider && "border-b border-slate-200",
       )}
     >
-      <dt className={cn("shrink-0 type-ui-13 text-slate-500", narrow ? "w-30" : "w-35")}>
+      <dt
+        className={cn(
+          "shrink-0 type-ui-13 text-slate-500",
+          small ? "w-25" : compact ? "w-27.5" : narrow ? "w-30" : "w-35",
+        )}
+      >
         {label}
       </dt>
       <dd className="min-w-0 flex-1 type-ui-14 font-medium text-slate-900">{children}</dd>

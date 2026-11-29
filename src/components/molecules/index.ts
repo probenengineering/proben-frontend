@@ -168,6 +168,23 @@ export { FormSection, type FormSectionProps } from "./FormSection";
 export { PhotoUpload, type PhotoUploadProps } from "./PhotoUpload";
 export { NoticeBanner, type NoticeBannerProps } from "./NoticeBanner";
 export { InfoNote, type InfoNoteProps } from "./InfoNote";
+export { DrawerNote, type DrawerNoteProps, type DrawerNoteTone } from "./DrawerNote";
+export { TIME_OFF_COLUMNS, TimeOffTableHeader } from "./TimeOffTableHeader";
+export { TimeOffRow, type TimeOffRowProps } from "./TimeOffRow";
+export { TimeOffEmpty, type TimeOffEmptyProps } from "./TimeOffEmpty";
+export { ManagerResponse, type ManagerResponseProps } from "./ManagerResponse";
+export { RequestSummary, type RequestSummaryProps } from "./RequestSummary";
+export { DOCUMENT_COLUMNS, DocumentTableHeader } from "./DocumentTableHeader";
+export { DocumentRow, type DocumentRowProps } from "./DocumentRow";
+export { DocumentsEmpty, type DocumentsEmptyProps } from "./DocumentsEmpty";
+export { OpenShiftRow, type OpenShiftRowProps } from "./OpenShiftRow";
+export { EligibilityList, type EligibilityListProps } from "./EligibilityList";
+export { OpenShiftsEmpty, type OpenShiftsEmptyProps } from "./OpenShiftsEmpty";
+export {
+  OpenShiftsToolbar,
+  type OpenShiftsToolbarProps,
+  type OpenShiftsView,
+} from "./OpenShiftsToolbar";
 export { InvitationToggle, type InvitationToggleProps } from "./InvitationToggle";
 export { StickyActionBar, type StickyActionBarProps } from "./StickyActionBar";
 export { StaffSummaryRow, type StaffSummaryRowProps } from "./StaffSummaryRow";
