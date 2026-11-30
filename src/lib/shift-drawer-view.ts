@@ -9,7 +9,8 @@ import type { ShiftDetail } from "./shift-detail";
 // What the View shift drawer shows (Figma 10.1 upcoming 126:26560, 10.2 in progress 126:26722,
 // 10.3 completed 126:26884). The shift the "My time" clock runs on uses the live clock; other
 // shifts use their saved attendance record. No Figma frame: on break (as in progress, "On break"
-// pill, End break) and a shift that ended without a clock-in ("Ended", grey note).
+// pill, End break) and a shift that ended without a clock-in ("Ended", grey note; nothing to
+// report, since Report an issue is for a completed attendance record).
 
 export type ShiftDrawerAction =
   "request" | "clock-in" | "break" | "end-break" | "break-used" | "clock-out" | "report" | "done";
@@ -18,9 +19,9 @@ export interface ShiftDrawerView {
   pill: { label: string; tone: StatePillTone };
   note: { tone: "info" | "success" | "neutral"; text: string };
   rows: { label: string; value: string; directionsUrl?: string }[];
-  /** Show "Team on shift" (only while working: the team list says who's on shift now). */
-  team: boolean;
   actions: ShiftDrawerAction[];
+  /** The attendance record Report an issue is about (completed shifts). */
+  attendanceId: string | null;
 }
 
 export interface ShiftDrawerInput {
@@ -32,10 +33,21 @@ export interface ShiftDrawerInput {
 
 const minutes = (ms: number) => formatMinutes(Math.ceil(ms / 60_000));
 
+/** "12:00 – 12:30 PM" (the first AM/PM left out when both match), "12:00 PM – now" while running. */
+function span(start: number, end: number | null, tz: string) {
+  const from = formatTime(start, tz);
+  if (end === null) return `${from} – now`;
+  const to = formatTime(end, tz);
+  const [fromTime, fromMer] = from.split(" ");
+  return fromMer && to.endsWith(` ${fromMer}`) ? `${fromTime} – ${to}` : `${from} – ${to}`;
+}
+
 export function buildShiftDrawerView({ detail, live, now }: ShiftDrawerInput): ShiftDrawerView {
   const time = (ms: number) => formatTime(ms, detail.timeZone);
   const status = live?.clock.status;
-  const allowance = detail.breakMinutes ? formatMinutes(detail.breakMinutes) : "No break";
+  const allowance = detail.breakMinutes
+    ? `${formatMinutes(detail.breakMinutes)}${detail.breakPaid ? " · paid" : ""}`
+    : "No break";
   const address = detail.address
     ? [{ label: "Address", value: detail.address, directionsUrl: detail.directionsUrl }]
     : [];
@@ -75,8 +87,8 @@ export function buildShiftDrawerView({ detail, live, now }: ShiftDrawerInput): S
         { label: "Break", value: breakValue },
         ...address,
       ],
-      team: true,
       actions: [onBreak ? "end-break" : t.breakAllowanceUsed ? "break-used" : "break", "clock-out"],
+      attendanceId: live.clock.attendanceId,
     };
   }
 
@@ -88,28 +100,38 @@ export function buildShiftDrawerView({ detail, live, now }: ShiftDrawerInput): S
           clockedOutAt: live.clock.clockedOutAt,
           breakMs: live.clock.breakMs,
           workedMs: deriveTotals(live.clock, live.shift, now).workedMs,
+          id: live.clock.attendanceId,
+          breaks: [] as { start: number; end: number | null }[],
         }
       : detail.record?.clockedOutAt
         ? detail.record
         : null;
   if (done) {
+    // "30 min · 12:00 – 12:30 PM" (10.3) when the record has the break times.
+    const times = done.breaks.map((b) => span(b.start, b.end, detail.timeZone)).join(", ");
+    const breakValue = !done.breakMs
+      ? "None taken"
+      : times
+        ? `${minutes(done.breakMs)} · ${times}`
+        : `Taken · ${minutes(done.breakMs)}`;
     return {
       pill: { label: "Completed", tone: "success" },
       note: { tone: "success", text: "Shift complete. Your hours are sent for approval." },
       rows: [
         clockedIn(done.clockedInAt),
         { label: "Clocked out", value: done.clockedOutAt ? time(done.clockedOutAt) : "—" },
-        { label: "Break", value: done.breakMs ? `Taken · ${minutes(done.breakMs)}` : "None taken" },
+        { label: "Break", value: breakValue },
         { label: "Total worked", value: formatDuration(done.workedMs) },
       ],
-      team: false,
       actions: ["report", "done"],
+      attendanceId: done.id,
     };
   }
 
   const details = [
     ...(detail.role ? [{ label: "Role", value: detail.role }] : []),
     { label: "Break", value: allowance },
+    ...(detail.shiftLead ? [{ label: "Shift lead", value: detail.shiftLead }] : []),
     ...address,
   ];
 
@@ -118,8 +140,8 @@ export function buildShiftDrawerView({ detail, live, now }: ShiftDrawerInput): S
       pill: { label: "Ended", tone: "neutral" },
       note: { tone: "neutral", text: "You didn’t clock in for this shift." },
       rows: details,
-      team: false,
-      actions: ["report", "done"],
+      actions: ["done"],
+      attendanceId: null,
     };
   }
 
@@ -133,11 +155,11 @@ export function buildShiftDrawerView({ detail, live, now }: ShiftDrawerInput): S
         status === "pending_approval"
           ? "Your manual clock-in request is waiting for a manager to approve it."
           : ms > 0
-            ? `Starts in ${minutes(ms)}.`
+            ? `Starts in ${minutes(ms)}.${detail.clockInFrom && detail.clockInFrom > now ? ` You can clock in from ${time(detail.clockInFrom)} at the home.` : ""}`
             : `Started ${minutes(-ms)} ago. You haven’t clocked in yet.`,
     },
     rows: details,
-    team: false,
+    attendanceId: null,
     actions: status === "not_clocked_in" ? ["request", "clock-in"] : ["request"],
   };
 }

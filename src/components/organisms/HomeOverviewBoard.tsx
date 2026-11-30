@@ -48,6 +48,7 @@ export function HomeOverviewBoard({
         clockShift={shift}
         clock={clock}
         onClose={() => setOpenId(null)}
+        onReopen={setOpenId}
       />
     </>
   );

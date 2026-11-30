@@ -67,7 +67,7 @@ export function TaskTable({ tasks, loadedAt }: TaskTableData) {
           onSortChange={t.setSort}
         />
 
-        <div className="overflow-clip rounded-[12px] border border-slate-200 bg-white">
+        <div className="@container overflow-clip rounded-[12px] border border-slate-200 bg-white">
           <TaskColumnHeader dateLabel={completedView ? "Completed" : "Due date"} />
           {empty ?? (
             <ul>

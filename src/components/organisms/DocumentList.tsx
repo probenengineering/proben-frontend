@@ -2,7 +2,14 @@
 
 import { useState } from "react";
 
-import { DocumentsEmpty, FilterSelect, InlineStats, PillSearch } from "@/components/molecules";
+import {
+  DocumentsEmpty,
+  FilterSelect,
+  InlineStats,
+  NoticeBanner,
+  PillSearch,
+} from "@/components/molecules";
+import { markDocumentViewedAction } from "@/lib/command-center/document-actions";
 import type { StaffDocument } from "@/lib/documents";
 import { showActionToast } from "@/lib/toast";
 
@@ -12,12 +19,14 @@ import { DocumentTable } from "./DocumentTable";
 // (14/20 slate-500), counts (documents; added recently and needs action while not searching),
 // the 320px search and Category pill with "6 documents" on the right, then the table or an empty
 // state; 20px gaps. Search matches the name, category or file type. Download saves the file and
-// shows "Downloading CPR certification card (412 KB)…" (B4 126:28596).
+// shows "Downloading CPR certification card (412 KB)…" (B4 126:28596), and counts as opening it.
 export interface DocumentListProps {
   documents: StaffDocument[];
+  /** The list couldn't load. */
+  error?: string;
 }
 
-export function DocumentList({ documents }: DocumentListProps) {
+export function DocumentList({ documents, error }: DocumentListProps) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
 
@@ -31,7 +40,10 @@ export function DocumentList({ documents }: DocumentListProps) {
   const categories = [...new Set(documents.map((d) => d.category))].sort();
   const plural = (n: number) => `${n} ${n === 1 ? "document" : "documents"}`;
 
-  const onDownload = (d: StaffDocument) => showActionToast(`Downloading ${d.name} (${d.size})…`);
+  const onDownload = (d: StaffDocument) => {
+    showActionToast(`Downloading ${d.name} (${d.size})…`);
+    void markDocumentViewedAction(d.id);
+  };
 
   return (
     <div className="flex min-h-full flex-col gap-5 px-5">
@@ -59,6 +71,7 @@ export function DocumentList({ documents }: DocumentListProps) {
               ]),
         ]}
       />
+      {error && <NoticeBanner message={error} />}
       <div className="flex flex-wrap items-center gap-2.5">
         <PillSearch
           size="lg"

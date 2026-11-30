@@ -8,10 +8,9 @@ import type { OpenShift } from "@/lib/open-shifts";
 
 import { ActionDialog } from "./ActionDialog";
 
-// "Pick up this shift?" (Figma "Modal" 126:29204, "Request this shift?"): the modal card with a
-// slate-50 summary (14px radius, 16 × 4 padding, 100px labels, 10px rows): Home, Date, Time; then
-// Go back (outline) and Pick up shift (green), equal width. The API books the shift straight
-// away, so the copy says so (Figma's says it goes to a manager for approval).
+// "Request this shift?" (Figma "Modal" 126:29204): the modal card with a slate-50 summary (14px
+// radius, 16 × 4 padding, 100px labels, 10px rows): Home, Date, Time; then Go back (outline) and
+// Send request (green), equal width. The request goes to the home's manager (the shift lead).
 export interface PickUpShiftDialogProps {
   /** The shift to pick up; null = closed. */
   shift: OpenShift | null;
@@ -42,8 +41,8 @@ export function PickUpShiftDialog({
       open={!!shift}
       onOpenChange={onOpenChange}
       busy={pending}
-      title="Pick up this shift?"
-      description="It goes straight onto your schedule. You don’t need a manager to approve it."
+      title="Request this shift?"
+      description={`Your request goes to ${s?.managerName ?? "your manager"} for approval. The shift isn’t on your schedule until it’s approved.`}
       actions={
         <>
           <Button
@@ -62,7 +61,7 @@ export function PickUpShiftDialog({
             disabled={pending}
             onClick={onConfirm}
           >
-            {pending ? "Picking up…" : "Pick up shift"}
+            {pending ? "Sending…" : "Send request"}
           </Button>
         </>
       }

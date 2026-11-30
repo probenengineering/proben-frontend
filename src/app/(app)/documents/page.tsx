@@ -12,12 +12,12 @@ export const metadata: Metadata = {
   title: "My documents | Proben",
 };
 
-// Staffer › My documents (Figma B1 126:28299, B4–B6). Empty until the documents API exists (R59).
+// Staffer › My documents (Figma B1 126:28299, B4–B6): GET /documents.
 export default async function DocumentsPage() {
-  const documents = await loadDocuments();
+  const { documents, error } = await loadDocuments();
   return (
     <TasksTemplate header={<DashboardHeader title="My documents" action={null} />} fill>
-      <DocumentList documents={documents} />
+      <DocumentList documents={documents} error={error} />
     </TasksTemplate>
   );
 }

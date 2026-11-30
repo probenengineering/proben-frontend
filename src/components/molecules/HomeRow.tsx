@@ -11,7 +11,7 @@ import { HOME_TABLE_COLUMNS } from "./HomeTableHeader";
 // 14/20 slate-900 over the code (12/18 slate-500); street (14/20 grey-700) over city line (12/18
 // slate-500, "· Not on map" when there are no coordinates); assignment pill (Active / Starts …);
 // role (13/18 slate-500); "View details →" (Semi Bold 13/18 green-ink) opens the home's page.
-// Phones: icon, name and code, the pill and just the arrow (no column header).
+// Narrow tables (phones): icon, name and code, the pill and just the arrow (no column header).
 export interface HomeRowProps {
   home: AssignedHome;
   href: string;
@@ -24,7 +24,7 @@ export function HomeRow({ home, href, selected }: HomeRowProps) {
     <li className="border-b border-slate-200 last:border-b-0">
       <div
         className={cn(
-          "flex items-center gap-3 px-4 py-3.5 md:gap-4",
+          "flex items-center gap-3 px-4 py-3.5 @min-[600px]:gap-4",
           selected ? "bg-green-tint" : "bg-white",
         )}
       >
@@ -62,7 +62,7 @@ export function HomeRow({ home, href, selected }: HomeRowProps) {
             HOME_TABLE_COLUMNS.action,
           )}
         >
-          <span className="hidden sm:inline">View details</span>
+          <span className="hidden @min-[600px]:inline">View details</span>
           <Icon name="arrow-right-green-16" size={16} />
         </Link>
       </div>

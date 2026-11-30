@@ -4,10 +4,8 @@ import { dayKey, formatDay } from "./command-center/time";
 import type { ApiShift } from "./command-center/types";
 import { type OpenShift, toOpenShift } from "./open-shifts";
 
-// Your requests to pick up open shifts (Open shifts › View: My requests, Figma C7 126:29587).
-// The API has none yet: a pick-up books straight away (POST /shifts/{id}/pickup).
-// `ApiPickupRequest` is the shape asked for in docs/command-center.md R60, and the loader returns
-// null (the View pill hidden) until it exists. Pure, for the server loader and the client alike.
+// Your requests to pick up open shifts (Open shifts › View: My requests, Figma C7 126:29587),
+// from GET /shift-pickup-requests. Pure, for the server loader and the client alike.
 
 export type PickupRequestStatus = "pending" | "approved" | "declined" | "cancelled";
 
@@ -18,6 +16,8 @@ export interface ApiPickupRequest {
   reviewedAt?: string | null;
   /** The manager's note when declining. */
   feedback?: string | null;
+  /** Null when the home has no manager on file. */
+  reviewingManagerName?: string | null;
   shift: ApiShift;
 }
 
@@ -27,6 +27,8 @@ export interface PickupRequest {
   /** "Nov 29". */
   submitted: string;
   feedback?: string;
+  /** "Grace Okafor". */
+  managerName?: string;
   shift: OpenShift;
 }
 
@@ -48,6 +50,7 @@ export function toPickupRequest(r: ApiPickupRequest, tz: string): PickupRequest 
     status: r.status,
     submitted: formatDay(dayKey(r.createdAt, zone), { month: "short", day: "numeric" }),
     feedback: r.feedback?.trim() || undefined,
+    managerName: r.reviewingManagerName?.trim() || undefined,
     shift: toOpenShift(r.shift, tz),
   };
 }

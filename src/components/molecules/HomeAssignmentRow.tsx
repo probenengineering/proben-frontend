@@ -23,7 +23,7 @@ const TONES: Record<Coverage, StatePillTone> = {
 
 export function HomeAssignmentRow({ home, onManage }: HomeAssignmentRowProps) {
   return (
-    <li className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 transition-colors duration-150 last:border-b-0 hover:bg-slate-50/70 md:gap-4">
+    <li className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 transition-colors duration-150 last:border-b-0 hover:bg-slate-50/70 @min-[800px]:gap-4">
       <span className={cn("flex items-center gap-3", C.home)}>
         <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-green-500/12">
           <Icon name="house-green-20" />

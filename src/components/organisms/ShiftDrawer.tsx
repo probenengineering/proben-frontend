@@ -1,25 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Sheet, SheetContent } from "@/components/ui";
 import type { ShiftClockState } from "@/hooks/useShiftClock";
-import { homeTeamAction, type ShiftTeammate } from "@/lib/command-center/home-actions";
+import { useShiftTeams } from "@/hooks/useShiftTeams";
 import type { ScheduledShift } from "@/lib/shift-clock/types";
 import type { ShiftDetail } from "@/lib/shift-detail";
 import { buildShiftDrawerView, type ShiftDrawerAction } from "@/lib/shift-drawer-view";
-import { showToast } from "@/lib/toast";
+import { showActionToast, showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
+import { ReportIssueView } from "./ReportIssueView";
 import { ShiftChangeRequestView } from "./ShiftChangeRequestView";
 import { ShiftDetailView } from "./ShiftDetailView";
 
 // View shift drawer (Figma "Shift drawer" 126:26560): 460px, 24px radius, 10px from the edges,
 // side-drawer shadow, slate-900/40 scrim; full width on phones (less the 10px edges). Opened from
 // a shift in Today's schedule. The details (10.1–10.3) and Request a shift change (10.4) swap in
-// place; the form keeps its entries when you go back. The shift the "My time" card runs on shares
-// its live clock: Clock in / Clock out close the drawer and open the card's confirmation modals,
-// breaks run in place. The home's team loads on open (Team on shift, Swap with).
+// place, as does Report an issue (no Figma frame); the forms keep their entries when you go back.
+// Sending a change closes the drawer with "Shift change request sent to Grace Okafor." (10.5),
+// whose View reopens the shift (`onReopen`). The shift the "My time" card runs on shares its live
+// clock: Clock in / Clock out close the drawer and open the card's confirmation modals, breaks run
+// in place. On open, the shift's team (Team on shift) and the home's team (Swap with) load.
 export interface ShiftDrawerProps {
   /** null = closed. */
   detail: ShiftDetail | null;
@@ -27,26 +30,23 @@ export interface ShiftDrawerProps {
   clockShift: ScheduledShift | null;
   clock: ShiftClockState;
   onClose: () => void;
+  /** Opens a shift's drawer again (the "sent" toast's View). */
+  onReopen: (shiftId: string) => void;
 }
 
-function Flow({ detail, clockShift, clock, onClose }: ShiftDrawerProps & { detail: ShiftDetail }) {
-  const [view, setView] = useState<"details" | "request">("details");
-  const [requested, setRequested] = useState(false);
-  const [back, setBack] = useState(false);
-  const [team, setTeam] = useState<ShiftTeammate[] | null>(null);
-  const [teamFailed, setTeamFailed] = useState(false);
+type Step = "details" | "request" | "report";
 
-  useEffect(() => {
-    let live = true;
-    homeTeamAction(detail.homeId).then((result) => {
-      if (!live) return;
-      setTeam(result.ok ? result.members : []);
-      setTeamFailed(!result.ok);
-    });
-    return () => {
-      live = false;
-    };
-  }, [detail.homeId]);
+function Flow({
+  detail,
+  clockShift,
+  clock,
+  onClose,
+  onReopen,
+}: ShiftDrawerProps & { detail: ShiftDetail }) {
+  const [view, setView] = useState<Step>("details");
+  const [opened, setOpened] = useState<Step[]>([]);
+  const [back, setBack] = useState(false);
+  const { team, teamFailed, crew } = useShiftTeams(detail.id, detail.homeId);
 
   const mine = clockShift?.id === detail.id;
   const shown = buildShiftDrawerView({
@@ -55,18 +55,28 @@ function Flow({ detail, clockShift, clock, onClose }: ShiftDrawerProps & { detai
     now: clock.now,
   });
 
+  const open = (step: Step) => {
+    setOpened((list) => (list.includes(step) ? list : [...list, step]));
+    setView(step);
+  };
+  const toDetails = () => {
+    setBack(true);
+    setView("details");
+  };
+
   const act = (action: ShiftDrawerAction) => {
-    if (action === "request") {
-      setRequested(true);
-      return setView("request");
-    }
+    if (action === "request") return open("request");
     if (action === "clock-in" || action === "clock-out") {
       onClose();
       return action === "clock-in" ? clock.on.clockIn() : clock.on.clockOut();
     }
     if (action === "break") return clock.on.takeBreak();
     if (action === "end-break") return clock.on.endBreak();
-    if (action === "report") return showToast("error", "Reporting an issue isn’t available yet.");
+    if (action === "report") {
+      return shown.attendanceId
+        ? open("report")
+        : showToast("error", "This shift has no attendance record to report on.");
+    }
     if (action === "done") onClose();
   };
 
@@ -81,28 +91,41 @@ function Flow({ detail, clockShift, clock, onClose }: ShiftDrawerProps & { detai
         <ShiftDetailView
           detail={detail}
           view={shown}
-          team={team}
+          team={crew}
           busy={clock.busy}
           onClose={onClose}
           onAction={act}
         />
       </div>
-      {requested && (
-        <div
-          className={
-            view === "request"
-              ? "flex min-h-0 flex-1 animate-in flex-col duration-200 fade-in-0 slide-in-from-right-4"
-              : "hidden"
-          }
-        >
+      {opened.includes("request") && (
+        <div className={view === "request" ? STEP : "hidden"}>
           <ShiftChangeRequestView
             detail={detail}
             team={team}
             teamFailed={teamFailed}
             onClose={onClose}
-            onBack={() => {
-              setBack(true);
-              setView("details");
+            onBack={toDetails}
+            onSent={(manager) => {
+              onClose();
+              showActionToast(
+                `Shift change request sent to ${manager ?? "your manager"}.`,
+                "View",
+                () => onReopen(detail.id),
+              );
+            }}
+          />
+        </div>
+      )}
+      {opened.includes("report") && shown.attendanceId && (
+        <div className={view === "report" ? STEP : "hidden"}>
+          <ReportIssueView
+            detail={detail}
+            attendanceId={shown.attendanceId}
+            onClose={onClose}
+            onBack={toDetails}
+            onSent={() => {
+              onClose();
+              showToast("success", "Issue reported. Your manager will look into it.");
             }}
           />
         </div>
@@ -110,6 +133,8 @@ function Flow({ detail, clockShift, clock, onClose }: ShiftDrawerProps & { detai
     </>
   );
 }
+
+const STEP = "flex min-h-0 flex-1 animate-in flex-col duration-200 fade-in-0 slide-in-from-right-4";
 
 export function ShiftDrawer({ detail, ...props }: ShiftDrawerProps) {
   // Keep the last shift on screen while the drawer slides out; each opening starts fresh.

@@ -169,6 +169,7 @@ export { PhotoUpload, type PhotoUploadProps } from "./PhotoUpload";
 export { NoticeBanner, type NoticeBannerProps } from "./NoticeBanner";
 export { InfoNote, type InfoNoteProps } from "./InfoNote";
 export { DrawerNote, type DrawerNoteProps, type DrawerNoteTone } from "./DrawerNote";
+export { DrawerBackHeader, type DrawerBackHeaderProps } from "./DrawerBackHeader";
 export { TIME_OFF_COLUMNS, TimeOffTableHeader } from "./TimeOffTableHeader";
 export { TimeOffRow, type TimeOffRowProps } from "./TimeOffRow";
 export { TimeOffEmpty, type TimeOffEmptyProps } from "./TimeOffEmpty";

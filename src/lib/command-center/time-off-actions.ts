@@ -5,8 +5,6 @@ import { refresh } from "next/cache";
 import { ApiError, errorMessage } from "@/lib/auth/api";
 import {
   type ApiTimeOff,
-  encodeReason,
-  LEAVE_TYPES,
   type LeaveType,
   type TimeOffRequest,
   toInstants,
@@ -16,8 +14,9 @@ import {
 import { commandCenter, getTimezone } from "./api";
 
 // Time off writes as the signed-in person: POST /time-off (request) and POST /time-off/{id}/cancel
-// (withdraw a pending request). Days are sent as instants in the home's zone; the leave type goes
-// at the start of the reason until the API has a field for it. A cancel refreshes the list.
+// (withdraw a pending request). Days are sent as instants in the home's zone, with the leave type
+// (a label from GET /leave-types), an optional reason, and supporting files already uploaded with
+// purpose time_off_attachment and scanned clean. A cancel refreshes the list.
 
 export type TimeOffResult =
   { ok: true; request: TimeOffRequest } | { ok: false; error: string; status: number };
@@ -28,19 +27,24 @@ export interface NewTimeOff {
   start: string;
   end: string;
   reason: string;
+  /** Clean files (purpose time_off_attachment). */
+  attachmentIds?: string[];
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 function failure(error: unknown): TimeOffResult {
   const status = error instanceof ApiError ? error.status : 500;
+  const code = error instanceof ApiError ? error.code : "";
   return {
     ok: false,
     status,
     error:
-      status === 409
-        ? "These dates overlap another time-off request. Choose different dates."
-        : errorMessage(error),
+      code === "ATTACHMENT_UNAVAILABLE"
+        ? "Your document is still being checked. Try again in a moment."
+        : status === 409
+          ? "These dates overlap another time-off request. Choose different dates."
+          : errorMessage(error),
   };
 }
 
@@ -50,14 +54,25 @@ export async function requestTimeOffAction(input: NewTimeOff): Promise<TimeOffRe
   if (!DAY.test(start) || !DAY.test(end) || end < start) {
     return { ok: false, status: 400, error: "Choose a start date and an end date on or after it." };
   }
-  const type = LEAVE_TYPES.includes(input.leaveType) ? input.leaveType : LEAVE_TYPES[0];
+  const leaveType = String(input.leaveType ?? "")
+    .trim()
+    .slice(0, 100);
+  if (!leaveType) return { ok: false, status: 400, error: "Choose a leave type." };
+  const reason = String(input.reason ?? "")
+    .trim()
+    .slice(0, 1000);
+  const attachmentIds = (Array.isArray(input.attachmentIds) ? input.attachmentIds : [])
+    .map(String)
+    .slice(0, 5);
   try {
     const tz = await getTimezone();
     const created = await commandCenter<ApiTimeOff>("/time-off", {
       method: "POST",
       body: {
+        leaveType,
         ...toInstants(start, end, tz),
-        reason: encodeReason(type, String(input.reason ?? "").slice(0, 1000)),
+        ...(reason ? { reason } : {}),
+        attachmentIds,
       },
     });
     return { ok: true, request: toTimeOffRequest(created, tz) };

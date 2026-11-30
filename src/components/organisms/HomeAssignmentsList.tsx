@@ -71,7 +71,7 @@ export function HomeAssignmentsList({ homes, totals, error }: HomeAssignmentsLis
         </span>
       </div>
       {error && <NoticeBanner message={error} />}
-      <div className="w-full overflow-clip rounded-[12px] border border-slate-200 bg-white">
+      <div className="@container w-full overflow-clip rounded-[12px] border border-slate-200 bg-white">
         <HomeAssignmentTableHeader />
         <ul className="flex flex-col">
           {shown.map((home) => (

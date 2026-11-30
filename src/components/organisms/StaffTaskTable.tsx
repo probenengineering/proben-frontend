@@ -25,7 +25,7 @@ export function StaffTaskTable({ filters: f, highlighted, manage, onAction }: St
   return (
     <div
       aria-busy={f.loading || undefined}
-      className="w-full overflow-clip rounded-[12px] border border-slate-200 bg-white"
+      className="@container w-full overflow-clip rounded-[12px] border border-slate-200 bg-white"
     >
       <StaffTaskTableHeader />
       {/* While the next page / search loads, the rows dim (after 150ms, so quick answers don't flicker). */}

@@ -20,7 +20,13 @@ interface Narrowing {
   query: string;
 }
 
-/** Open shifts: the role, the status, and Pick up shift (or a disabled "Picked up"). */
+/** Disabled pills once you've asked for a shift (Figma C4 "Requested") or it's yours. */
+const SHIFT_DONE: Partial<Record<OpenShift["status"], string>> = {
+  requested: "Requested",
+  picked: "Picked up",
+};
+
+/** Open shifts: the role, the status, and Request shift; filled shifts greyed out, View only. */
 export function shiftRows(
   shifts: OpenShift[],
   {
@@ -43,11 +49,13 @@ export function shiftRows(
       detail: s.role,
       status: OPEN_SHIFT_STATUS[s.status],
       onView: () => onView(s),
-      action:
-        s.status === "picked"
-          ? { label: "Picked up", disabled: true, onClick: () => {} }
+      muted: s.status === "filled",
+      action: SHIFT_DONE[s.status]
+        ? { label: SHIFT_DONE[s.status]!, disabled: true, onClick: () => {} }
+        : s.status === "filled"
+          ? undefined
           : {
-              label: "Pick up shift",
+              label: "Request shift",
               // A shift you can't take opens the drawer, which says why (C5 126:29327).
               onClick: () => (isEligible(eligibility(s, booked)) ? onPickUp(s) : onView(s)),
             },

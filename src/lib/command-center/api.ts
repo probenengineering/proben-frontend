@@ -48,9 +48,14 @@ export const getOverview = (r: Range) =>
 export const listShifts = (r: Range) =>
   commandCenter<Page<ApiShift>>(`/shifts?${range(r)}&limit=100`);
 
-/** `from`/`to` are required here even though Swagger marks them optional. */
-export const listOpenShifts = (r: Range) =>
-  commandCenter<Page<ApiShift>>(`/shifts/open?${range(r)}&limit=100`);
+/**
+ * `from`/`to` are required here even though Swagger marks them optional. `includeFilled` adds
+ * that window's filled shifts (`filled: true`) for the Open shifts list.
+ */
+export const listOpenShifts = (r: Range, includeFilled = false) =>
+  commandCenter<Page<ApiShift>>(
+    `/shifts/open?${range(r)}&limit=100${includeFilled ? "&include=filled" : ""}`,
+  );
 
 /** Your saved attendance records (one per shift worked) in a range. */
 export const listAttendanceHistory = (r: Range) =>

@@ -15,7 +15,7 @@ import {
   StickyActionBar,
 } from "@/components/molecules";
 import { type TimeOffFormSetup, useTimeOffForm } from "@/hooks/useTimeOffForm";
-import { fullRange, LEAVE_TYPES, shortDate, TIME_OFF_STATUS } from "@/lib/time-off";
+import { fullRange, shortDate, TIME_OFF_STATUS } from "@/lib/time-off";
 import { showActionToast, showToast } from "@/lib/toast";
 
 // Request time off (Figma A2 126:27427, errors A3 126:27489): breadcrumb; "Request details"
@@ -23,8 +23,8 @@ import { showActionToast, showToast } from "@/lib/toast";
 // ("Optional.") and the supporting document box, 16px gaps, 32px from the summary; the Request
 // summary column; the action bar ("Fields marked * are required.", Cancel, Submit request).
 // Submit sends POST /time-off and opens the list with the new request highlighted and "Request
-// submitted. You can track its status here. View request" (A4). The API takes no attachments yet,
-// so picking a document says so. Phones: one column, the summary under the fields.
+// submitted. You can track its status here. View request" (A4). The supporting document (one) is
+// uploaded on Submit. Phones: one column, the summary under the fields.
 export type TimeOffRequestFormProps = TimeOffFormSetup;
 
 export function TimeOffRequestForm(props: TimeOffRequestFormProps) {
@@ -80,7 +80,7 @@ export function TimeOffRequestForm(props: TimeOffRequestFormProps) {
               label="Leave type"
               required
               placeholder="Choose a leave type"
-              options={[...LEAVE_TYPES]}
+              options={props.leaveTypes}
               value={form.leaveType}
               onChange={form.setLeaveType}
               helper="Types set by your organization."
@@ -114,9 +114,9 @@ export function TimeOffRequestForm(props: TimeOffRequestFormProps) {
               helper="Optional."
             />
             <FileUploadField
-              files={[]}
+              files={form.files}
               multiple={false}
-              onChange={() => showToast("error", "Supporting documents can’t be attached yet.")}
+              onChange={form.setFiles}
               title="Attach a supporting document"
               hint={`Optional${form.type ? ` for ${form.type.toLowerCase()}` : ""}. PDF, JPG or PNG up to 10 MB.`}
             />

@@ -6,6 +6,7 @@ import { Button, Icon, StatePill } from "@/components/atoms";
 import { ManagerResponse, StaffSummaryRow } from "@/components/molecules";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui";
 import { SheetDescription } from "@/components/ui/sheet";
+import { formatBytes } from "@/lib/format-bytes";
 import {
   dateRange,
   daysLabel,
@@ -20,8 +21,8 @@ import {
 // Body 28 × 24, 20px gaps: status pill with a 38px ✕; "Vacation · Dec 22 – 26" (Semi Bold 20/28);
 // details box (120px labels, 11px rows); Reason; Supporting documents and Manager response, or
 // the red Declined note. Footer: pending → Cancel request (danger-600) + Close; declined → Close
-// + Request new dates (green); approved and cancelled (no Figma frame) → Close. The API has no
-// request number or attachments yet: Request ID is left out and documents read "None attached."
+// + Request new dates (green); approved and cancelled (no Figma frame) → Close. Attached documents
+// (no Figma frame) are links that open the file in a new tab; none reads "None attached."
 export interface TimeOffDrawerProps {
   /** null = closed. */
   request: TimeOffRequest | null;
@@ -48,6 +49,7 @@ function Body({
   const status = TIME_OFF_STATUS[r.status];
   const type = r.leaveType ?? "Time off";
   const rows = [
+    ...(r.requestNumber ? [{ label: "Request ID", value: r.requestNumber }] : []),
     { label: "Leave type", value: type },
     { label: "Start date", value: longDate(r.start) },
     { label: "End date", value: longDate(r.end) },
@@ -100,10 +102,35 @@ function Body({
         </Section>
         {r.status !== "declined" && (
           <Section title="Supporting documents">
-            <p className="type-ui-14 text-slate-500">None attached.</p>
+            {r.attachments.length ? (
+              <ul className="flex flex-col gap-1">
+                {r.attachments.map((a) => (
+                  <li key={a.id} className="type-ui-14">
+                    <a
+                      href={`/api/files/${encodeURIComponent(a.id)}?name=${encodeURIComponent(a.name)}&inline=1`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-medium text-green-ink underline-offset-2 hover:underline"
+                    >
+                      {a.name}
+                    </a>
+                    {a.size !== undefined && (
+                      <span className="text-slate-500">{`  ·  ${formatBytes(a.size)}`}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="type-ui-14 text-slate-500">None attached.</p>
+            )}
           </Section>
         )}
-        <ManagerResponse status={r.status} feedback={r.feedback} />
+        <ManagerResponse
+          status={r.status}
+          feedback={r.feedback}
+          managerName={r.managerName}
+          reviewed={r.reviewed}
+        />
       </div>
       <div className="flex items-center gap-3 border-t border-slate-200 bg-white px-7 pt-4 pb-5">
         {r.status === "pending" && (

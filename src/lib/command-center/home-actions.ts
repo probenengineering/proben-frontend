@@ -7,7 +7,8 @@ import { commandCenter, getHomeTeam } from "./api";
 // Home actions. The home profile panel's Notifications switch: PATCH /homes/{id}/notifications
 // (mutes your push for this home's records and home-tagged chats; inbox items still arrive). The
 // home page: acknowledge a home update (POST /home-updates/{id}/acknowledge, Figma 60:14383) and
-// pick up an open shift (POST /shifts/{id}/pickup, Figma 60:14124).
+// ask to pick up an open shift (POST /shifts/{id}/pickup-requests, Figma 60:14124; a manager
+// approves it).
 
 export type HomeMuteResult = { ok: true; muted: boolean } | { ok: false; error: string };
 
@@ -48,6 +49,8 @@ export interface ShiftTeammate {
   shiftEndsAt: string | null;
   /** ISO; their next shift. */
   nextShiftStartsAt: string | null;
+  /** Up to eight future shifts; `id` is the swapShiftId for a swap. */
+  upcomingShifts: { id: string; role?: string; startsAt: string; endsAt: string }[];
 }
 
 export type HomeTeamResult = { ok: true; members: ShiftTeammate[] } | { ok: false; error: string };
@@ -72,6 +75,17 @@ export async function homeTeamAction(homeId: string): Promise<HomeTeamResult> {
           onShift: m.onShift === true,
           shiftEndsAt: text(m.shiftEndsAt) ?? null,
           nextShiftStartsAt: text(m.nextShiftStartsAt) ?? null,
+          upcomingShifts: (Array.isArray(m.upcomingShifts)
+            ? (m.upcomingShifts as RawMember[])
+            : []
+          ).flatMap((s) => {
+            const sid = text(s.id);
+            const startsAt = text(s.startsAt);
+            const endsAt = text(s.endsAt);
+            return sid && startsAt && endsAt
+              ? [{ id: sid, role: text(s.role), startsAt, endsAt }]
+              : [];
+          }),
         },
       ];
     });
@@ -88,6 +102,7 @@ const PICKUP_REFUSED: Record<string, string> = {
   SHIFT_STARTED: "This shift has already started.",
   SHIFT_OVERLAP: "This shift overlaps one you already have.",
   TIME_OFF: "You have approved time off during this shift.",
+  ROLE_MISMATCH: "This shift needs a different role from yours at this home.",
 };
 const PICKUP_GONE: Record<string, ShiftGone> = {
   SHIFT_TAKEN: "taken",
@@ -98,13 +113,20 @@ const PICKUP_GONE: Record<string, ShiftGone> = {
 /** Why nobody can pick the shift up any more (Figma C6 126:29475 is "taken"). */
 export type ShiftGone = "taken" | "cancelled" | "started";
 
-export type PickupResult = { ok: true } | { ok: false; error: string; gone: ShiftGone | null };
+export type PickupResult =
+  { ok: true; managerName: string | null } | { ok: false; error: string; gone: ShiftGone | null };
 
-/** Books the open shift for you straight away (no manager approval in the API). */
-export async function pickupShiftAction(id: string): Promise<PickupResult> {
+/**
+ * Asks to pick up an open shift. The request waits for a manager (approving it books the shift).
+ * Sending it again while one is pending returns that same request.
+ */
+export async function requestPickupAction(id: string): Promise<PickupResult> {
   try {
-    await commandCenter(`/shifts/${encodeURIComponent(String(id))}/pickup`, { method: "POST" });
-    return { ok: true };
+    const request = await commandCenter<{ reviewingManagerName?: string | null }>(
+      `/shifts/${encodeURIComponent(String(id))}/pickup-requests`,
+      { method: "POST" },
+    );
+    return { ok: true, managerName: request?.reviewingManagerName?.trim() || null };
   } catch (error) {
     const reason =
       error instanceof ApiError

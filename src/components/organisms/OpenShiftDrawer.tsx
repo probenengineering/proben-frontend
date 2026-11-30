@@ -13,9 +13,9 @@ import type { PickupRequest } from "@/lib/pickup-requests";
 // 10px from the edges, side-drawer shadow, slate-900/40 scrim; full width on phones. Body 28 × 24,
 // 20px gaps: status pill with a 38px ✕; the home (Semi Bold 20/28) over "Fri, 26 Oct · 7:00 AM –
 // 3:00 PM · 8 hours" (14/20 slate-500), 6px apart; details box (100px labels, 11px rows);
-// Eligibility; the note (blue, or red when you can't take the shift). Footer: Close + Pick up
-// shift (green, at 50% and disabled when a check fails). Shifts you've picked up and your
-// requests (no Figma frames) leave out Eligibility; a pending request has Cancel request.
+// Eligibility; the note (blue, or red when you can't take the shift). Footer: Close + Request
+// shift (green, at 50% and disabled when a check fails). Filled shifts, shifts you've picked up
+// and your requests (no Figma frames) leave out Eligibility; a pending request has Cancel request.
 export interface OpenShiftDrawerProps {
   /** null = closed. */
   view: ShiftDrawerView | null;
@@ -93,7 +93,7 @@ function Body({
             disabled={action.disabled}
             onClick={() => onPickUp(s)}
           >
-            Pick up shift
+            Request shift
           </Button>
         )}
       </DrawerFooter>

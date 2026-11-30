@@ -50,6 +50,16 @@ export interface ApiShift {
   role?: string;
   /** The shift is yours (GET /shifts can include teammates' shifts for managers). */
   isMine?: boolean;
+  /** The home manager's name ("Shift lead: Grace Okafor"), or null. */
+  shiftLeadName?: string | null;
+  /** True = "30 min paid break". */
+  breakPaid?: boolean;
+  /** ISO; earliest clock-in (default 30 minutes before startsAt). */
+  clockInFrom?: string | null;
+  /** GET /shifts/open?include=filled: someone already has this shift. */
+  filled?: boolean;
+  /** GET /shifts/open: checks the API runs on a pick-up request ("role"). */
+  eligibility?: { check: string; ok: boolean }[];
 }
 
 /** pending_approval: a manual clock-in request is waiting for a manager. */
@@ -67,6 +77,8 @@ export interface ApiAttendance {
     locationVerified?: boolean;
     breakStartedAt?: string | null;
     breakSeconds?: number;
+    /** Each break on a completed record; endedAt null while running. Older records: []. */
+    breaks?: { id: string; startedAt: string; endedAt: string | null }[];
     shiftEndsAt?: string;
     breakAllowanceMinutes?: number;
     /** Overtime approval for this session (POST /attendance/{id}/overtime-requests). */

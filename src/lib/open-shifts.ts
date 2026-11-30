@@ -9,14 +9,17 @@ import type { ApiTimeOff } from "./time-off";
 // the server from GET /shifts/open. Times use the home's zone. Pure: the eligibility checks run on
 // the client too, so a shift you've just picked up counts as a clash for the others.
 //
-// Picking up books the shift straight away (POST /shifts/{id}/pickup); Figma's manager-approval
-// wording waits for an approval flow in the API (docs/command-center.md R60).
+// Picking up is a request a manager approves (POST /shifts/{id}/pickup-requests). The list has
+// this week's filled shifts too (?include=filled), greyed out.
 
-export type OpenShiftStatus = "available" | "picked";
+/** requested = your pick-up request is pending; picked = the shift is yours (approved). */
+export type OpenShiftStatus = "available" | "requested" | "filled" | "picked";
 
-/** Status pills: Available (Figma 126:28890) and Picked up (no frame; Figma's Pending is a request). */
+/** Status pills: Available, Pending and Filled (Figma C4 126:29220); Picked up has no frame. */
 export const OPEN_SHIFT_STATUS: Record<OpenShiftStatus, { label: string; tone: StatePillTone }> = {
   available: { label: "Available", tone: "success" },
+  requested: { label: "Pending", tone: "warning" },
+  filled: { label: "Filled", tone: "neutral" },
   picked: { label: "Picked up", tone: "info" },
 };
 
@@ -40,14 +43,16 @@ export interface OpenShift {
   address?: string;
   /** The role the shift needs ("Direct Support Professional"). */
   role: string;
-  /** "8 hours · 30 min break". */
+  /** "8 hours · 30 min paid break". */
   duration: string;
+  /** The home manager, who reviews pick-up requests ("Grace Okafor"). */
+  managerName?: string;
   /** The shift's description. */
   instructions?: string;
   startsAt: number;
   endsAt: number;
   status: OpenShiftStatus;
-  /** Your role at the home matches the shift's; null = can't tell (no specific role on one). */
+  /** Your role at the home matches the shift's (the API's check when it sends one); null = can't tell. */
   roleMatches: boolean | null;
 }
 
@@ -91,6 +96,8 @@ export function toOpenShift(shift: ApiShift, tz: string): OpenShift {
   const role = shift.role?.trim() || "Staff member";
   const theirs = specific(role);
   const yours = specific(shift.home?.assignmentRole);
+  const apiRole = shift.eligibility?.find((c) => c.check === "role");
+  const breakLabel = `${breakMinutes} min ${shift.breakPaid ? "paid " : ""}break`;
   return {
     id: shift.id,
     homeId: shift.homeId,
@@ -103,12 +110,17 @@ export function toOpenShift(shift: ApiShift, tz: string): OpenShift {
     place,
     address,
     role,
-    duration: breakMinutes > 0 ? `${length} · ${breakMinutes} min break` : length,
+    duration: breakMinutes > 0 ? `${length} · ${breakLabel}` : length,
+    managerName: shift.shiftLeadName?.trim() || undefined,
     instructions: shift.description?.trim() || undefined,
     startsAt,
     endsAt,
-    status: shift.isMine ? "picked" : "available",
-    roleMatches: theirs && yours ? theirs.toLowerCase() === yours.toLowerCase() : null,
+    status: shift.isMine ? "picked" : shift.filled ? "filled" : "available",
+    roleMatches: apiRole
+      ? apiRole.ok
+      : theirs && yours
+        ? theirs.toLowerCase() === yours.toLowerCase()
+        : null,
   };
 }
 
@@ -131,13 +143,6 @@ export const timeOffBusy = (t: ApiTimeOff): BusyTime => ({
   start: Date.parse(t.startsAt),
   end: Date.parse(t.endsAt),
   label: "This shift conflicts with your approved time off",
-});
-
-/** A shift you've just picked up on this page. */
-export const pickedBusy = (s: OpenShift): BusyTime => ({
-  start: s.startsAt,
-  end: s.endsAt,
-  label: conflicts(s.homeName, s.time.split(" – ")[0]),
 });
 
 /** The Filters pill's menu: None, then the listed shifts' homes and roles, A–Z. */
@@ -170,7 +175,9 @@ export function matchesOpenShift(s: OpenShift, filter: string, query: string) {
 export function eligibility(s: OpenShift, busy: BusyTime[]): EligibilityCheck[] {
   const clash = busy.find((b) => b.start < s.endsAt && s.startsAt < b.end);
   const checks: EligibilityCheck[] = [
-    { ok: true, label: "Shift is still available" },
+    s.status === "filled"
+      ? { ok: false, label: "Someone else has this shift" }
+      : { ok: true, label: "Shift is still available" },
     { ok: true, label: `You are assigned to ${s.homeName}` },
     clash
       ? { ok: false, label: clash.label }
@@ -185,5 +192,5 @@ export function eligibility(s: OpenShift, busy: BusyTime[]): EligibilityCheck[] 
   return checks;
 }
 
-/** Every check is met: Pick up shift works (Figma C5 126:29327 disables it otherwise). */
+/** Every check is met: Request shift works (Figma C5 126:29327 disables it otherwise). */
 export const isEligible = (checks: EligibilityCheck[]) => checks.every((c) => c.ok);

@@ -44,7 +44,7 @@ export function StaffRow({ staff, canManage, canAssignTasks, onAction }: StaffRo
   return (
     <li
       className={cn(
-        "flex items-center gap-3 border-b border-slate-200 px-4 py-3 transition-colors duration-150 md:gap-4",
+        "flex items-center gap-3 border-b border-slate-200 px-4 py-3 transition-colors duration-150 @min-[700px]:gap-4",
         menuOpen ? "bg-slate-50" : "bg-white hover:bg-slate-50/70",
       )}
     >

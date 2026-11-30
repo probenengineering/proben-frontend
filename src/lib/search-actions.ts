@@ -27,7 +27,15 @@ interface SearchResponse {
   conversations?: { data?: { items?: { id: string; type: string; name?: string | null }[] } };
   messages?: {
     data?: {
-      items?: { id: string; conversationId: string; body?: string | null; sentAt?: string }[];
+      items?: {
+        id: string;
+        conversationId: string;
+        body?: string | null;
+        sentAt?: string;
+        /** The sender's label (same as sender.displayName). */
+        senderName?: string | null;
+        conversation?: { name?: string | null; type?: string; displayName?: string | null } | null;
+      }[];
     };
   };
 }
@@ -78,7 +86,7 @@ export async function searchAction(query: string): Promise<SearchResults> {
     ]);
     const conversations = data.conversations?.data?.items ?? [];
     const messages = data.messages?.data?.items ?? [];
-    // Messages carry no sender, so they're titled by the chat they're in when it's also a result.
+    // Messages are titled by their sender, else the chat they're in.
     const chatNames = new Map(conversations.map((c) => [c.id, c.name]));
     const items: SearchItem[] = [];
 
@@ -157,7 +165,11 @@ export async function searchAction(query: string): Promise<SearchResults> {
       items.push({
         id: `message-${m.id}`,
         scope: "messages",
-        title: chatNames.get(m.conversationId) || "Message",
+        title:
+          m.senderName?.trim() ||
+          m.conversation?.displayName?.trim() ||
+          chatNames.get(m.conversationId) ||
+          "Message",
         detail: m.body ? `“${m.body.slice(0, 120)}”` : undefined,
         meta: ago(m.sentAt, now, tz),
         href: `/messages/${encodeURIComponent(m.conversationId)}`,

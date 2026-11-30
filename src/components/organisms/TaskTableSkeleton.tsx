@@ -18,7 +18,7 @@ export function TaskTableSkeleton() {
       <TaskTableHeading />
       <div className="flex w-full flex-col gap-5 px-5 pt-4">
         <TaskTableToolbar loading />
-        <div className="overflow-clip rounded-[12px] border border-slate-200 bg-white">
+        <div className="@container overflow-clip rounded-[12px] border border-slate-200 bg-white">
           <TaskColumnHeader />
           <ul>
             {ROWS.map(([title, subtitle, opacity]) => (

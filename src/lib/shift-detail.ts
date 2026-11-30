@@ -8,11 +8,15 @@ import { formatDuration } from "./shift-clock/format";
 
 /** A saved attendance record for the shift. */
 export interface ShiftRecord {
+  /** The attendance record (Report an issue). */
+  id: string;
   clockedInAt: number;
   clockedOutAt: number | null;
   locationVerified: boolean;
   breakMs: number;
   workedMs: number;
+  /** Each break's start and end (older records: none). */
+  breaks: { start: number; end: number | null }[];
 }
 
 export interface ShiftDetail {
@@ -31,6 +35,12 @@ export interface ShiftDetail {
   /** Your role on the shift. */
   role?: string;
   breakMinutes: number;
+  /** "30 min · paid". */
+  breakPaid: boolean;
+  /** "Shift lead: Grace Okafor" (the home manager). */
+  shiftLead?: string;
+  /** Earliest clock-in (epoch ms); null when the API doesn't say. */
+  clockInFrom: number | null;
   /** "123 Oakridge Ave, Madison". */
   address?: string;
   /** Google Maps directions to the home. */
@@ -62,7 +72,18 @@ function toRecord(item: ApiAttendance): ShiftRecord | undefined {
     item.workedSeconds !== undefined
       ? item.workedSeconds * 1000
       : Math.max(0, (clockedOutAt ?? clockedInAt) - clockedInAt - breakMs);
-  return { clockedInAt, clockedOutAt, locationVerified: !!a.locationVerified, breakMs, workedMs };
+  return {
+    id: a.id,
+    clockedInAt,
+    clockedOutAt,
+    locationVerified: !!a.locationVerified,
+    breakMs,
+    workedMs,
+    breaks: (a.breaks ?? []).map((b) => ({
+      start: Date.parse(b.startedAt),
+      end: b.endedAt ? Date.parse(b.endedAt) : null,
+    })),
+  };
 }
 
 export function toShiftDetail(shift: ApiShift, tz: string, history: ApiAttendance[]): ShiftDetail {
@@ -96,6 +117,9 @@ export function toShiftDetail(shift: ApiShift, tz: string, history: ApiAttendanc
     timeZone: zone,
     role: shift.role || shift.home?.assignmentRole || undefined,
     breakMinutes: shift.breakMinutes ?? 0,
+    breakPaid: shift.breakPaid === true,
+    shiftLead: shift.shiftLeadName?.trim() || undefined,
+    clockInFrom: shift.clockInFrom ? Date.parse(shift.clockInFrom) : null,
     address,
     directionsUrl: destination
       ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`

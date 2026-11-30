@@ -1,7 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
+
 import { Button, FileTypeBadge, Icon } from "@/components/atoms";
 import { Breadcrumb, RequestSummary } from "@/components/molecules";
+import { markDocumentViewedAction } from "@/lib/command-center/document-actions";
 import { documentDate, documentFileHref, type StaffDocument } from "@/lib/documents";
 import { showActionToast } from "@/lib/toast";
 
@@ -11,11 +14,15 @@ import { DocumentViewer } from "./DocumentViewer";
 // name); the header (file badge, name Semi Bold 20/28 over "Training · PDF · 412 KB" 13/18
 // slate-500, 12px gap, and an outline Download pill with an 18px icon); then the preview and the
 // 320px Details column (100px labels); 16px gaps, 20px sides. Phones: Details under the preview.
+// Opening the page marks the document viewed (POST /documents/{id}/viewed), so it's no longer New.
 export interface DocumentDetailProps {
   document: StaffDocument;
 }
 
 export function DocumentDetail({ document: d }: DocumentDetailProps) {
+  useEffect(() => {
+    void markDocumentViewedAction(d.id);
+  }, [d.id]);
   const onDownload = () => showActionToast(`Downloading ${d.name} (${d.size})…`);
   const tone = d.kind === "pdf" ? "pdf" : d.kind === "doc" ? "doc" : "other";
   return (

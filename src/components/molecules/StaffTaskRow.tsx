@@ -71,7 +71,7 @@ export function StaffTaskRow({ task, highlighted, manage, onAction }: StaffTaskR
   return (
     <li
       className={cn(
-        "flex items-center gap-3 border-b border-slate-200 px-4 py-3 transition-colors duration-150 md:gap-4",
+        "flex items-center gap-3 border-b border-slate-200 px-4 py-3 transition-colors duration-150 @min-[780px]:gap-4",
         highlighted ? "bg-green-500/8" : "bg-white hover:bg-slate-50/70",
       )}
     >
@@ -83,13 +83,13 @@ export function StaffTaskRow({ task, highlighted, manage, onAction }: StaffTaskR
         <span className="truncate type-ui-14 font-semibold text-slate-900 hover:underline">
           {task.title}
         </span>
-        <span className="truncate type-ui-12-17 text-slate-500 max-sm:hidden">
+        <span className="truncate type-ui-12-17 text-slate-500 @max-[780px]:hidden">
           {task.description}
         </span>
-        {/* Phones hide the Assigned to and Due columns: who and when go under the title. */}
+        {/* Narrow tables hide the Due column: who and when go under the title. */}
         <span
           className={cn(
-            "truncate type-ui-12-17 sm:hidden",
+            "truncate type-ui-12-17 @min-[780px]:hidden",
             hint.late ? "text-danger-600" : "text-slate-500",
           )}
         >

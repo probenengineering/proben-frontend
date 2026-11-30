@@ -25,14 +25,14 @@ import { ShiftGoneDialog } from "./ShiftGoneDialog";
 
 // Open shifts body (Figma C1 126:28840 … C8 126:29676): the intro (14/20 slate-500), the counts,
 // the toolbar, then the shifts (or your requests) and the note; 20px gaps. View (or the home, or
-// ?shift=<id>) opens the drawer (C2, C5); Pick up shift asks first (C3) and books the shift (C4),
-// or opens the drawer when a check fails. A shift that went meanwhile shows C6. My requests (C7)
-// and its counts appear once the API has pick-up requests (R60).
+// ?shift=<id>) opens the drawer (C2, C5); Request shift asks first (C3) and sends a pick-up
+// request for a manager to approve (C4), or opens the drawer when a check fails. A shift that went
+// meanwhile shows C6. My requests (C7) lists your requests; a Pending shift opens its request.
 export interface OpenShiftListProps {
   shifts: OpenShift[];
   /** Your shifts and approved time off, for the drawer's "No conflict" check. */
   busy: BusyTime[];
-  /** Your pick-up requests; null until the API has them, which hides the View pill. */
+  /** Your pick-up requests; null when they couldn't load, which hides the View pill. */
   requests: PickupRequest[] | null;
   /** The list couldn't load. */
   error?: string;
@@ -52,7 +52,11 @@ export function OpenShiftList({ shifts, busy, requests, error, openId }: OpenShi
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("none");
   const [open, setOpen] = useState<Opened>(openId ? { kind: "shift", id: openId } : null);
-  const pick = usePickUpShift(shifts, busy, () => setOpen(null));
+  const showRequests = () => {
+    setView("requests");
+    setFilter("none");
+  };
+  const pick = usePickUpShift(shifts, busy, () => setOpen(null), showRequests);
   const mine = useCancelPickupRequest(requests);
 
   // Follow ?shift= when it changes (a Home open shift card), without an effect.
@@ -68,8 +72,13 @@ export function OpenShiftList({ shifts, busy, requests, error, openId }: OpenShi
     setFilter("none");
   };
   const shift = open?.kind === "shift" ? pick.all.find((s) => s.id === open.id) : undefined;
-  const request = open?.kind === "request" ? mine.requests.find((r) => r.id === open.id) : null;
-  const drawer = shift ? openShiftView(shift, pick.booked) : request ? requestView(request) : null;
+  const request =
+    open?.kind === "request"
+      ? mine.requests.find((r) => r.id === open.id)
+      : shift?.status === "requested"
+        ? mine.requests.find((r) => r.shift.id === shift.id && r.status === "pending")
+        : null;
+  const drawer = request ? requestView(request) : shift ? openShiftView(shift, pick.booked) : null;
 
   return (
     <div className="flex min-h-full flex-col gap-5 px-5">
@@ -128,7 +137,7 @@ export function OpenShiftList({ shifts, busy, requests, error, openId }: OpenShi
                   action: scheduleButton,
                 }
           }
-          note="Shifts you pick up go straight onto your schedule."
+          note="Shift pickups need manager approval. A shift is only on your schedule once it’s approved."
         />
       )}
       <OpenShiftDrawer

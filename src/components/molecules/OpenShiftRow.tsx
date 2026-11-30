@@ -2,15 +2,17 @@
 
 import { Button, DateBadge, StatePill, type StatePillTone } from "@/components/atoms";
 import type { OpenShift } from "@/lib/open-shifts";
+import { cn } from "@/lib/utils";
 
 // One shift in Open shifts (Figma "Shift / Oakridge Group Home" 126:28880; My requests 126:29627):
 // slate-200 divider, 16px vertical padding and gaps. The 52 × 56 date badge; the home (Semi Bold
 // 15/21 slate-900) over "7:00 AM – 3:00 PM · 8 hours · Madison, WI" (13/18 slate-500, 2px apart);
 // the detail (170px, 13/18 grey-700): the role, or "Submitted Nov 29"; the status (110px); then
-// View (Semi Bold 13/18 green-ink) and a 38px outline pill ("Pick up shift", "Cancel request";
-// disabled at 50%, e.g. "Picked up"), 10px apart, right-aligned in 200px. Without a pill, View
+// View (Semi Bold 13/18 green-ink) and a 38px outline pill ("Request shift", "Cancel request";
+// disabled at 50%, e.g. "Requested"), 10px apart, right-aligned in 200px. Without a pill, View
 // alone. The home name opens the drawer too. Narrow lists (below 860px) stack it beside the
-// badge: home and status, the times, the detail, then the actions.
+// badge: home and status, the times, the detail, then the actions. A filled shift is greyed out
+// (55% opacity, Figma "Shift / Landville Home" in C4 126:29220).
 export interface OpenShiftRowProps {
   shift: OpenShift;
   /** The role (open shifts) or "Submitted Nov 29" (My requests). */
@@ -18,9 +20,18 @@ export interface OpenShiftRowProps {
   status: { label: string; tone: StatePillTone };
   onView: () => void;
   action?: { label: string; onClick: () => void; disabled?: boolean };
+  /** Greyed out (a filled shift). */
+  muted?: boolean;
 }
 
-export function OpenShiftRow({ shift: s, detail, status, onView, action }: OpenShiftRowProps) {
+export function OpenShiftRow({
+  shift: s,
+  detail,
+  status,
+  onView,
+  action,
+  muted,
+}: OpenShiftRowProps) {
   const pill = <StatePill tone={status.tone}>{status.label}</StatePill>;
   const name = (
     <button
@@ -65,7 +76,12 @@ export function OpenShiftRow({ shift: s, detail, status, onView, action }: OpenS
   );
 
   return (
-    <li className="flex items-start gap-4 border-b border-slate-200 py-4 @min-[860px]:items-center">
+    <li
+      className={cn(
+        "flex items-start gap-4 border-b border-slate-200 py-4 @min-[860px]:items-center",
+        muted && "opacity-55",
+      )}
+    >
       <DateBadge variant="lg" weekday={s.weekday} day={s.day} />
       <div className="hidden min-w-px flex-1 items-center gap-4 @min-[860px]:flex">
         <div className="flex min-w-px flex-1 flex-col items-start gap-0.5">

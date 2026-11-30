@@ -38,7 +38,7 @@ export function TaskTableRowSkeleton({
       <span className={TASK_COLUMNS.status}>
         <Skeleton className="h-5.5 w-24 rounded-full" />
       </span>
-      <span className="w-5" />
+      <span className="hidden w-5 @min-[600px]:block" />
     </li>
   );
 }

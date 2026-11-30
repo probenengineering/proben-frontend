@@ -5,14 +5,15 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { FilterSelect, ShiftRow, WeekStrip } from "@/components/molecules";
-import { pickupShiftAction } from "@/lib/command-center/home-actions";
+import { requestPickupAction } from "@/lib/command-center/home-actions";
 import { showActionToast, showToast } from "@/lib/toast";
 import type { HomeShift } from "@/types/home";
 
 // Home schedule tab (Figma 60:14124): "Week of 21 – 27 Oct" (Semi Bold 15/22) with "Show: All
 // shifts" and "Open in calendar"; the week strip in a 14px-radius card (the selected day
 // highlighted, dots on days with shifts); then the selected day's shifts under a slate-50 header
-// ("Thursday, 25 Oct · 4 shifts"). Pick up shift: POST /shifts/{id}/pickup.
+// ("Thursday, 25 Oct · 4 shifts"). Pick up shift sends a pick-up request a manager approves
+// (POST /shifts/{id}/pickup-requests); the toast's View opens Open shifts.
 export interface HomeScheduleTabProps {
   homeId: string;
   week: string[];
@@ -41,9 +42,13 @@ export function HomeScheduleTab({ homeId, week, day, shifts }: HomeScheduleTabPr
 
   const pickUp = (s: HomeShift) =>
     startTransition(async () => {
-      const result = await pickupShiftAction(s.id);
+      const result = await requestPickupAction(s.id);
       if (!result.ok) return void showToast("error", result.error);
-      showActionToast(`You picked up the ${s.time} shift`);
+      showActionToast(
+        "Request sent. Your request to pick up this shift has been sent for approval.",
+        "View",
+        () => router.push(`/open-shifts?shift=${encodeURIComponent(s.id)}`),
+      );
       router.refresh();
     });
 

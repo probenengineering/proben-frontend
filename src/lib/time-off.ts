@@ -5,33 +5,63 @@ import { addDays, dayKey, formatDay, startOfDay } from "./command-center/time";
 // Time off requests (Staffer › Time off & shift changes, Figma 126:27288…126:28256), mapped from
 // Command Center's GET /time-off. Pure, for the server loader and the client screens alike.
 //
-// The API has no leave type yet (docs/command-center.md), so the form stores it at the start of
-// the reason ("Vacation — Family holiday travel.") and the list reads it back. Days are calendar
-// dates in the home's zone: a request runs from the start of its first day to the start of the day
-// after its last (an end at 23:59 reads the same).
+// The leave type is its own field (choices from GET /leave-types). Requests made before that kept
+// it at the start of the reason ("Vacation — Family holiday travel."), which is still read back.
+// Days are calendar dates in the home's zone: a request runs from the start of its first day to
+// the start of the day after its last (an end at 23:59 reads the same). Working days are counted
+// here, Monday to Friday (the API doesn't count them).
 
 export type TimeOffStatus = "pending" | "approved" | "declined" | "cancelled";
 
-export const LEAVE_TYPES = ["Vacation", "Personal", "Sick"] as const;
-export type LeaveType = (typeof LEAVE_TYPES)[number];
+/** The API's defaults until an administrator sets the organisation's own (GET /leave-types). */
+export const LEAVE_TYPES = ["Vacation", "Personal", "Sick"];
+/** A leave type's label ("Vacation"). */
+export type LeaveType = string;
+
+export interface ApiTimeOffAttachment {
+  id: string;
+  name: string;
+  contentType?: string;
+  sizeBytes?: number;
+  /** "/api/files/{id}/content" (authenticated). */
+  contentPath?: string;
+}
 
 export interface ApiTimeOff {
   id: string;
   staffId: string;
   startsAt: string;
   endsAt: string;
-  reason: string;
+  leaveType?: string | null;
+  /** "TO-1042". */
+  requestNumber?: string | null;
+  reason?: string | null;
   status: TimeOffStatus;
+  attachmentIds?: string[];
+  attachments?: ApiTimeOffAttachment[];
+  /** Who reviews it ("Waiting for Grace Okafor's review"). */
+  reviewingManagerName?: string | null;
   reviewedById?: string | null;
+  reviewedByName?: string | null;
+  reviewedAt?: string | null;
   feedback?: string | null;
   createdAt: string;
+}
+
+export interface TimeOffAttachment {
+  id: string;
+  name: string;
+  /** Bytes. */
+  size?: number;
 }
 
 export interface TimeOffRequest {
   id: string;
   status: TimeOffStatus;
-  /** Null when the reason doesn't start with a known type (made elsewhere). */
+  /** Null for an old request without one. */
   leaveType: LeaveType | null;
+  /** "TO-1042". */
+  requestNumber: string | null;
   /** The reason without the leave type; "" when none was given. */
   reason: string;
   /** "2026-12-22" (first and last day, inclusive). */
@@ -43,6 +73,11 @@ export interface TimeOffRequest {
   createdAt: number;
   workingDays: number;
   feedback: string | null;
+  attachments: TimeOffAttachment[];
+  /** The manager who reviews (pending) or reviewed it. */
+  managerName: string | null;
+  /** "2026-08-12", when reviewed. */
+  reviewed: string | null;
 }
 
 const SEP = " — ";
@@ -53,12 +88,6 @@ export const TIME_OFF_STATUS: Record<TimeOffStatus, { label: string; tone: State
   declined: { label: "Declined", tone: "danger" },
   cancelled: { label: "Cancelled", tone: "neutral" },
 };
-
-/** The reason sent to the API: "Vacation — Family holiday travel." (or just "Vacation"). */
-export function encodeReason(type: LeaveType, reason: string) {
-  const text = reason.trim();
-  return text ? `${type}${SEP}${text}` : type;
-}
 
 export function decodeReason(raw: string): { leaveType: LeaveType | null; reason: string } {
   const text = raw.trim();
@@ -119,11 +148,15 @@ export function toTimeOffRequest(t: ApiTimeOff, timeZone: string): TimeOffReques
   // The last day is the one before the end instant (an exclusive end, or 23:59 of that day).
   const last = dayKey(Date.parse(t.endsAt) - 1, timeZone);
   const end = last < start ? start : last;
-  const { leaveType, reason } = decodeReason(t.reason ?? "");
+  const typed = t.leaveType?.trim();
+  const { leaveType, reason } = typed
+    ? { leaveType: typed, reason: t.reason?.trim() ?? "" }
+    : decodeReason(t.reason ?? "");
   return {
     id: t.id,
     status: t.status,
     leaveType,
+    requestNumber: t.requestNumber?.trim() || null,
     reason,
     start,
     end,
@@ -131,6 +164,9 @@ export function toTimeOffRequest(t: ApiTimeOff, timeZone: string): TimeOffReques
     createdAt: Date.parse(t.createdAt),
     workingDays: workingDays(start, end),
     feedback: t.feedback?.trim() || null,
+    attachments: (t.attachments ?? []).map((a) => ({ id: a.id, name: a.name, size: a.sizeBytes })),
+    managerName: (t.reviewedByName ?? t.reviewingManagerName)?.trim() || null,
+    reviewed: t.reviewedAt ? dayKey(t.reviewedAt, timeZone) : null,
   };
 }
 

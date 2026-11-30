@@ -40,7 +40,7 @@ export function StaffTable({
   return (
     <div
       aria-busy={f?.loading}
-      className="w-full overflow-clip rounded-[12px] border border-slate-200 bg-white"
+      className="@container w-full overflow-clip rounded-[12px] border border-slate-200 bg-white"
     >
       <StaffTableHeader />
       {/* While the next page / search loads, the rows dim (after 150ms, so quick answers don't flicker). */}

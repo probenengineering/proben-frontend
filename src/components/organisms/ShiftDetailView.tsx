@@ -4,7 +4,7 @@ import { Button, Icon, StatePill } from "@/components/atoms";
 import { DrawerNote, StaffSummaryRow, TeamMember } from "@/components/molecules";
 import { SheetTitle } from "@/components/ui";
 import { SheetDescription } from "@/components/ui/sheet";
-import type { ShiftTeammate } from "@/lib/command-center/home-actions";
+import type { ShiftCrewMember } from "@/lib/command-center/shift-actions";
 import { formatTime } from "@/lib/command-center/time";
 import type { ShiftDetail } from "@/lib/shift-detail";
 import type { ShiftDrawerAction, ShiftDrawerView } from "@/lib/shift-drawer-view";
@@ -12,13 +12,14 @@ import type { ShiftDrawerAction, ShiftDrawerView } from "@/lib/shift-drawer-view
 // View shift drawer body (Figma 10.1 126:26560, 10.2 126:26722, 10.3 126:26884). Body 28 × 24,
 // 20px gaps: status pill with a 38px ✕; title Semi Bold 20/28 over the date line (14/20
 // slate-500); the note; details box (slate-200 border, 12px radius, 16px sides, 110px labels, 11px
-// rows; Address with a green Directions link); Team on shift (while working); Handover notes.
+// rows; Address with a green Directions link); Team on shift (people whose shifts overlap this
+// one); Handover notes.
 // Footer (slate-200 top border, 16 / 20 / 28 padding, 12px gap): two equal pill buttons.
 export interface ShiftDetailViewProps {
   detail: ShiftDetail;
   view: ShiftDrawerView;
-  /** The home's team; null while loading. */
-  team: ShiftTeammate[] | null;
+  /** Teammates on this shift; null while loading. */
+  team: ShiftCrewMember[] | null;
   /** A clock action is saving. */
   busy: boolean;
   onClose: () => void;
@@ -56,7 +57,7 @@ export function ShiftDetailView({
   onClose,
   onAction,
 }: ShiftDetailViewProps) {
-  const onShift = view.team ? (team ?? []).filter((m) => m.onShift && !m.isMe) : [];
+  const onShift = team ?? [];
   return (
     <>
       <div className="flex min-h-0 flex-1 [scrollbar-width:thin] flex-col gap-5 overflow-y-auto px-7 py-6">
@@ -117,10 +118,7 @@ export function ShiftDetailView({
                   key={m.id}
                   name={m.name}
                   tight
-                  role={[
-                    m.role,
-                    m.shiftEndsAt && `until ${formatTime(m.shiftEndsAt, detail.timeZone)}`,
-                  ]
+                  role={[m.role, m.endsAt && `until ${formatTime(m.endsAt, detail.timeZone)}`]
                     .filter(Boolean)
                     .join(" · ")}
                 />

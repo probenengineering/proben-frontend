@@ -12,7 +12,8 @@ import {
 import { PICKUP_REQUEST_STATUS, type PickupRequest } from "./pickup-requests";
 
 // What the Open shifts drawer shows (Figma C2 126:29053, not eligible C5 126:29434), built from a
-// shift or one of your pick-up requests (C7 has no drawer frame). Pure.
+// shift or one of your pick-up requests (C7 has no drawer frame). Pure. "Request shift" sends a
+// pick-up request a manager approves.
 
 export interface ShiftDrawerView {
   shift: OpenShift;
@@ -21,7 +22,7 @@ export interface ShiftDrawerView {
   /** The Eligibility list (open shifts you haven't picked up). */
   checks: EligibilityCheck[] | null;
   note: { tone: DrawerNoteTone; icon?: IconName; text: string };
-  /** Footer: Pick up shift (disabled when a check fails), Cancel request (pending), or Close only. */
+  /** Footer: Request shift (disabled when a check fails), Cancel request (pending), or Close only. */
   action: { kind: "pickup"; disabled: boolean } | { kind: "cancel"; request: PickupRequest } | null;
 }
 
@@ -34,8 +35,25 @@ function details(s: OpenShift) {
   ].filter((row) => !!row);
 }
 
+/** Notes for shifts you can't request any more. */
+const CLOSED_NOTES: Partial<Record<OpenShift["status"], ShiftDrawerView["note"]>> = {
+  requested: { tone: "info", text: "You asked for this shift. It isn’t on your schedule yet." },
+  filled: { tone: "neutral", text: "This shift has been filled." },
+};
+
 export function openShiftView(s: OpenShift, busy: BusyTime[]): ShiftDrawerView {
   const rows = details(s);
+  const closed = CLOSED_NOTES[s.status];
+  if (closed) {
+    return {
+      shift: s,
+      status: OPEN_SHIFT_STATUS[s.status],
+      rows,
+      checks: null,
+      note: closed,
+      action: null,
+    };
+  }
   if (s.status === "picked") {
     return {
       shift: s,
@@ -61,7 +79,7 @@ export function openShiftView(s: OpenShift, busy: BusyTime[]): ShiftDrawerView {
       ? {
           tone: "info",
           icon: "info-blue-18",
-          text: "Picking up this shift adds it to your schedule.",
+          text: "Picking up this shift needs manager approval.",
         }
       : {
           tone: "danger",
@@ -72,7 +90,10 @@ export function openShiftView(s: OpenShift, busy: BusyTime[]): ShiftDrawerView {
 }
 
 const REQUEST_NOTES: Record<PickupRequest["status"], ShiftDrawerView["note"]> = {
-  pending: { tone: "info", text: "Waiting for your manager. It isn’t on your schedule yet." },
+  pending: {
+    tone: "info",
+    text: "Waiting for your manager’s review. It isn’t on your schedule yet.",
+  },
   approved: {
     tone: "success",
     icon: "tick-circle-green-18",
@@ -83,7 +104,13 @@ const REQUEST_NOTES: Record<PickupRequest["status"], ShiftDrawerView["note"]> = 
 };
 
 export function requestView(r: PickupRequest): ShiftDrawerView {
-  const note = REQUEST_NOTES[r.status];
+  const note =
+    r.status === "pending" && r.managerName
+      ? {
+          ...REQUEST_NOTES.pending,
+          text: `Waiting for ${r.managerName}’s review. It isn’t on your schedule yet.`,
+        }
+      : REQUEST_NOTES[r.status];
   return {
     shift: r.shift,
     status: PICKUP_REQUEST_STATUS[r.status],

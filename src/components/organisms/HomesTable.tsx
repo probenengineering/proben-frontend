@@ -12,7 +12,7 @@ export interface HomesTableProps {
 
 export function HomesTable({ homes, hrefFor, selectedId }: HomesTableProps) {
   return (
-    <div className="w-full overflow-clip rounded-[12px] border border-slate-200 bg-white">
+    <div className="@container w-full overflow-clip rounded-[12px] border border-slate-200 bg-white">
       <HomeTableHeader />
       <ul className="flex w-full flex-col">
         {homes.map((home) => (

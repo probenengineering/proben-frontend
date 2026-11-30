@@ -6,7 +6,7 @@ import { commandCenter, getTimezone, requestTime } from "@/lib/command-center/ap
 import { dayKey } from "@/lib/command-center/time";
 import type { Page } from "@/lib/command-center/types";
 
-import { type ApiTimeOff, type TimeOffRequest, toTimeOffRequest } from "./time-off";
+import { type ApiTimeOff, LEAVE_TYPES, type TimeOffRequest, toTimeOffRequest } from "./time-off";
 
 // Your time-off requests for the Time off & shift changes pages (GET /time-off, up to 100; the
 // list filters, sorts and counts them on the client). Days are read in the home's zone.
@@ -30,4 +30,23 @@ export async function loadTimeOff(): Promise<TimeOffData> {
     if (error instanceof ApiError && error.status === 401) sessionEnded(error);
     return { requests: [], today, error: errorMessage(error) };
   }
+}
+
+type RawLeaveType = string | { key?: unknown; label?: unknown; name?: unknown };
+
+/**
+ * The organisation's leave types for the form (GET /leave-types), as labels. The shape isn't in
+ * Swagger yet, so plain strings and { label | name | key } items are both read, bare or under
+ * `items`. Falls back to the API's defaults (Vacation, Personal, Sick).
+ */
+export async function loadLeaveTypes(): Promise<string[]> {
+  const data = await commandCenter<RawLeaveType[] | { items?: RawLeaveType[] }>(
+    "/leave-types",
+  ).catch(() => null);
+  const items = Array.isArray(data) ? data : (data?.items ?? []);
+  const labels = items.flatMap((t) => {
+    const v = typeof t === "string" ? t : (t?.label ?? t?.name ?? t?.key);
+    return typeof v === "string" && v.trim() ? [v.trim()] : [];
+  });
+  return labels.length ? [...new Set(labels)] : LEAVE_TYPES;
 }

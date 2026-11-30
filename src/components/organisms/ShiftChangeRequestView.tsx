@@ -1,19 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 
-import { Button, Icon } from "@/components/atoms";
-import { DrawerNote, FormSelectField, FormTextAreaField } from "@/components/molecules";
+import { Button } from "@/components/atoms";
+import {
+  DrawerBackHeader,
+  DrawerNote,
+  FormSelectField,
+  FormTextAreaField,
+  FormTextField,
+} from "@/components/molecules";
 import type { ShiftTeammate } from "@/lib/command-center/home-actions";
-import { dayKey, formatDay } from "@/lib/command-center/time";
+import {
+  requestShiftChangeAction,
+  type ShiftChangeType,
+} from "@/lib/command-center/shift-change-actions";
+import { localDateTime } from "@/lib/command-center/time";
+import { changeTimeInstants, swapChoices } from "@/lib/shift-change";
 import type { ShiftDetail } from "@/lib/shift-detail";
 import { showToast } from "@/lib/toast";
 
 // Request a shift change (Figma 10.4 126:27044): "‹ Back to shift" (Semi Bold 13/18 green-ink)
 // with the ✕; title Semi Bold 20/28; the shift line (14/20 slate-500); Type of change; Swap with
-// (a teammate and their next shift, with "Daniel must accept…" under it); Reason; the grey note.
-// 18px gaps. Footer: Cancel (back to the shift) and Send request. There's no API for shift change
-// requests yet (docs/command-center.md), so Send says so instead of the 10.5 "sent" toast.
+// (a teammate's upcoming shift, with "Daniel must accept…" under it) or, for a new time, New start
+// and New end time (no Figma frame); Reason; the grey note. 18px gaps. Footer: Cancel (back to the
+// shift) and Send request, which sends POST /shifts/{id}/change-requests; `onSent` gets the
+// reviewing manager's name for the 10.5 toast.
 export interface ShiftChangeRequestViewProps {
   detail: ShiftDetail;
   /** The home's team; null while loading. */
@@ -22,10 +34,14 @@ export interface ShiftChangeRequestViewProps {
   teamFailed?: boolean;
   onBack: () => void;
   onClose: () => void;
+  onSent: (managerName: string | null) => void;
 }
 
-const SWAP = "Swap with a teammate";
-const TYPES = [SWAP, "Give up this shift", "Change the start or end time"];
+const TYPES: { label: string; type: ShiftChangeType }[] = [
+  { label: "Swap with a teammate", type: "swap" },
+  { label: "Give up this shift", type: "give_up" },
+  { label: "Change the start or end time", type: "change_time" },
+];
 
 export function ShiftChangeRequestView({
   detail,
@@ -33,64 +49,54 @@ export function ShiftChangeRequestView({
   teamFailed,
   onBack,
   onClose,
+  onSent,
 }: ShiftChangeRequestViewProps) {
-  const [type, setType] = useState([SWAP]);
+  const [type, setType] = useState([TYPES[0].label]);
   const [swapWith, setSwapWith] = useState<string[]>([]);
+  const [start, setStart] = useState(localDateTime(detail.startsAt, detail.timeZone).slice(11));
+  const [end, setEnd] = useState(localDateTime(detail.endsAt, detail.timeZone).slice(11));
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [sending, startSend] = useTransition();
 
-  const swap = type[0] === SWAP;
-  const day = (iso: string) => {
-    const key = dayKey(iso, detail.timeZone);
-    return `${formatDay(key, { weekday: "short" })}, ${formatDay(key, { day: "numeric" })} ${formatDay(key, { month: "short" })}`;
-  };
-  const choices = (team ?? [])
-    .filter((m) => !m.isMe && m.nextShiftStartsAt)
-    .map((m) => ({
-      label: `${m.name} · ${day(m.nextShiftStartsAt!)}`,
-      first: m.name.split(" ")[0],
-    }));
+  const kind = TYPES.find((t) => t.label === type[0])?.type ?? "swap";
+  const choices = swapChoices(team, detail.timeZone, detail.id);
   const chosen = choices.find((c) => c.label === swapWith[0]);
 
   const send = () => {
-    if (swap && !chosen) return setError("Choose a teammate to swap with.");
-    showToast("error", "Shift change requests aren’t available yet.");
+    if (kind === "swap" && !chosen) return setError("Choose a teammate to swap with.");
+    if (kind === "change_time" && (!start || !end)) {
+      return setError("Choose the new start and end times.");
+    }
+    startSend(async () => {
+      const result = await requestShiftChangeAction(detail.id, {
+        type: kind,
+        swapShiftId: chosen?.id,
+        ...(kind === "change_time" ? changeTimeInstants(detail, start, end) : {}),
+        reason,
+      });
+      if (!result.ok) return void showToast("error", result.error);
+      onSent(result.managerName);
+    });
   };
 
   return (
     <>
       <div className="flex min-h-0 flex-1 [scrollbar-width:thin] flex-col gap-4.5 overflow-y-auto px-7 py-6">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onBack}
-            className="type-ui-13 font-semibold text-green-ink underline-offset-2 hover:underline"
-          >
-            ‹ Back to shift
-          </button>
-          <span className="flex-1" />
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="flex size-9.5 items-center justify-center rounded-full border border-grey-300 bg-white transition-[background-color,scale] hover:bg-slate-50 active:scale-95 motion-reduce:active:scale-100"
-          >
-            <Icon name="close-circle-20" />
-          </button>
-        </div>
+        <DrawerBackHeader onBack={onBack} onClose={onClose} />
         <h2 className="type-ui-20 font-semibold text-slate-900">Request a shift change</h2>
         <p className="type-ui-14 text-slate-500">{detail.summary}</p>
         <FormSelectField
           label="Type of change"
           placeholder="Choose a type of change"
-          options={TYPES}
+          options={TYPES.map((t) => t.label)}
           value={type}
           onChange={(next) => {
             setType(next);
             setError(null);
           }}
         />
-        {swap && (
+        {kind === "swap" && (
           <FormSelectField
             label="Swap with"
             placeholder={
@@ -113,6 +119,21 @@ export function ShiftChangeRequestView({
             }}
           />
         )}
+        {kind === "change_time" && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormTextField
+              label="New start time"
+              type="time"
+              value={start}
+              onChange={(v) => {
+                setStart(v);
+                setError(null);
+              }}
+              error={error}
+            />
+            <FormTextField label="New end time" type="time" value={end} onChange={setEnd} />
+          </div>
+        )}
         <FormTextAreaField
           label="Reason"
           value={reason}
@@ -125,8 +146,14 @@ export function ShiftChangeRequestView({
         <Button variant="outline" size="pill-lg" className="min-w-0 flex-1" onClick={onBack}>
           Cancel
         </Button>
-        <Button variant="green" size="pill-lg" className="min-w-0 flex-1" onClick={send}>
-          Send request
+        <Button
+          variant="green"
+          size="pill-lg"
+          className="min-w-0 flex-1"
+          disabled={sending}
+          onClick={send}
+        >
+          {sending ? "Sending…" : "Send request"}
         </Button>
       </div>
     </>
