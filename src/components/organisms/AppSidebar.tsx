@@ -31,8 +31,9 @@ export function AppSidebar({ collapsed }: AppSidebarProps) {
         collapsed ? "w-20.5" : "w-68",
       )}
     >
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center px-6 py-2">
+      {/* The menu scrolls when it's taller than the window; Settings and you stay at the bottom. */}
+      <div className="flex min-h-0 flex-1 [scrollbar-width:thin] flex-col gap-3 overflow-y-auto">
+        <div className="flex shrink-0 items-center px-6 py-2">
           <Logo variant={collapsed ? "compact" : "full"} />
         </div>
         <div className="flex flex-col gap-5">
@@ -92,7 +93,7 @@ export function AppSidebar({ collapsed }: AppSidebarProps) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-2.5">
+      <div className="flex shrink-0 flex-col gap-2.5">
         <div className="flex flex-col gap-3 px-2 pb-3">
           {!collapsed && (
             <p className="pr-4 pl-3 type-paragraph-sm font-medium text-grey-400">Settings</p>
