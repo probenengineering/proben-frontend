@@ -5,6 +5,7 @@ import { useOptimistic, useState, useTransition } from "react";
 
 import { Button, Icon } from "@/components/atoms";
 import { Breadcrumb, DetailTabs, StaffProfileHeader } from "@/components/molecules";
+import { useStartChat } from "@/hooks/useStartChat";
 import type { StaffMember } from "@/lib/staff";
 import {
   deactivateStaffAction,
@@ -54,6 +55,7 @@ export function StaffProfileView({
   assignHomes,
 }: StaffProfileViewProps) {
   const router = useRouter();
+  const { startChat } = useStartChat();
   const [confirming, setConfirming] = useState(false);
   const [drawer, setDrawer] = useState<{ remove?: string } | null>(
     assignHomes && can.manage ? {} : null,
@@ -130,18 +132,20 @@ export function StaffProfileView({
     );
 
   const onMenu = (action: StaffProfileAction) =>
-    action === "deactivate"
-      ? setConfirming(true)
-      : action === "reactivate"
-        ? run(() => reactivateStaffAction(staff.id), `${staff.name} has been reactivated.`, {
-            // Back to Active only if they'd activated before; otherwise they're invited again.
-            status: staff.everActive ? "active" : "pending",
-          })
-        : action === "role"
-          ? assignRole()
-          : action === "homes"
-            ? setDrawer({})
-            : invite();
+    action === "message"
+      ? startChat(staff.id)
+      : action === "deactivate"
+        ? setConfirming(true)
+        : action === "reactivate"
+          ? run(() => reactivateStaffAction(staff.id), `${staff.name} has been reactivated.`, {
+              // Back to Active only if they'd activated before; otherwise they're invited again.
+              status: staff.everActive ? "active" : "pending",
+            })
+          : action === "role"
+            ? assignRole()
+            : action === "homes"
+              ? setDrawer({})
+              : invite();
 
   return (
     <div className="flex w-full flex-col gap-4 px-5">
@@ -164,10 +168,12 @@ export function StaffProfileView({
                   Assign task
                 </Button>
               )}
-              {can.manage && (
+              {(can.manage || can.message) && (
                 <StaffProfileMenu
                   name={staff.name}
                   status={staff.status}
+                  canManage={can.manage}
+                  canMessage={can.message}
                   notInvited={!!staff.notInvited}
                   disabled={saving}
                   onAction={onMenu}

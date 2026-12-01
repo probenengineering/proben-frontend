@@ -21,6 +21,8 @@ export interface StaffAccess {
   canManage: boolean;
   /** tasks.assign in any scope (or org.manage): Assign task. */
   canAssignTasks: boolean;
+  /** messaging.use: Send message (not on your own row); null without it. */
+  messaging: { meId: string } | null;
 }
 
 export interface StaffDirectory extends StaffAccess {
@@ -33,8 +35,11 @@ export interface StaffDirectory extends StaffAccess {
 export async function getStaffAccess(): Promise<StaffAccess> {
   // Request-time data: never prerendered (reading the clock or API before this trips Next).
   await connection();
-  const permissions = (await getCurrentUser())?.permissions;
+  const user = await getCurrentUser();
+  const permissions = user?.permissions;
   return {
+    messaging:
+      user && canPersonally(permissions, PERMISSIONS.messagingUse) ? { meId: user.id } : null,
     canManage: canPersonally(permissions, PERMISSIONS.staffManage),
     canAssignTasks:
       canPersonally(permissions, "tasks.assign") ||

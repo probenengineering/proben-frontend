@@ -12,12 +12,18 @@ import { cn } from "@/lib/utils";
 // slate-200 border, 6px padding, row-menu shadow, 216px items, hover slate-50). Resend
 // invitation is greyed (45%) unless the invitation is still pending ("Send invitation" when it
 // was never sent). Deactivate is red; once the person is inactive it becomes Reactivate (no
-// Figma frame, same row style in grey-700).
-export type StaffProfileAction = "role" | "homes" | "invite" | "deactivate" | "reactivate";
+// Figma frame, same row style in grey-700). "Send message" (no Figma frame) comes first, greyed
+// unless the person is active; without staff.manage it's the only item.
+export type StaffProfileAction =
+  "message" | "role" | "homes" | "invite" | "deactivate" | "reactivate";
 
 export interface StaffProfileMenuProps {
   name: string;
   status: StaffStatus;
+  /** staff.manage: role, homes, invitation, deactivate / reactivate. */
+  canManage: boolean;
+  /** messaging.use, and this isn't you: Send message (active people only). */
+  canMessage: boolean;
   /** Invited, but the invitation was never sent. */
   notInvited: boolean;
   /** While a change is saving. */
@@ -52,6 +58,8 @@ function Item(props: {
 export function StaffProfileMenu({
   name,
   status,
+  canManage,
+  canMessage,
   notInvited,
   disabled,
   onAction,
@@ -76,40 +84,52 @@ export function StaffProfileMenu({
         className="flex w-auto flex-col gap-0.5 rounded-[12px] border border-slate-200 bg-white p-1.5 shadow-row-menu ring-0"
       >
         <div role="menu" aria-label={`Actions for ${name}`} className="flex flex-col gap-0.5">
-          <Item
-            icon="menu-role-18"
-            label="Assign role"
-            disabled={disabled || inactive}
-            onClick={() => pick("role")}
-          />
-          <Item
-            icon="menu-homes-18"
-            label="Assign homes"
-            disabled={disabled || inactive}
-            onClick={() => pick("homes")}
-          />
-          <Item
-            icon="menu-invite-18"
-            label={notInvited ? "Send invitation" : "Resend invitation"}
-            disabled={disabled || status !== "pending"}
-            onClick={() => pick("invite")}
-          />
-          <span className="h-px w-54 bg-slate-200" />
-          {inactive ? (
+          {canMessage && (
             <Item
-              icon="menu-people-18"
-              label="Reactivate"
-              disabled={disabled}
-              onClick={() => pick("reactivate")}
+              icon="search-message-18"
+              label="Send message"
+              disabled={status !== "active"}
+              onClick={() => pick("message")}
             />
-          ) : (
-            <Item
-              icon="menu-deactivate-18"
-              label="Deactivate"
-              danger
-              disabled={disabled}
-              onClick={() => pick("deactivate")}
-            />
+          )}
+          {canManage && (
+            <>
+              <Item
+                icon="menu-role-18"
+                label="Assign role"
+                disabled={disabled || inactive}
+                onClick={() => pick("role")}
+              />
+              <Item
+                icon="menu-homes-18"
+                label="Assign homes"
+                disabled={disabled || inactive}
+                onClick={() => pick("homes")}
+              />
+              <Item
+                icon="menu-invite-18"
+                label={notInvited ? "Send invitation" : "Resend invitation"}
+                disabled={disabled || status !== "pending"}
+                onClick={() => pick("invite")}
+              />
+              <span className="h-px w-54 bg-slate-200" />
+              {inactive ? (
+                <Item
+                  icon="menu-people-18"
+                  label="Reactivate"
+                  disabled={disabled}
+                  onClick={() => pick("reactivate")}
+                />
+              ) : (
+                <Item
+                  icon="menu-deactivate-18"
+                  label="Deactivate"
+                  danger
+                  disabled={disabled}
+                  onClick={() => pick("deactivate")}
+                />
+              )}
+            </>
           )}
         </div>
       </PopoverContent>

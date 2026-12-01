@@ -12,6 +12,7 @@ const PURPOSES = new Set([
   "time_off_attachment",
   "personal_document",
 ]);
+const SOURCES = new Set(["camera", "library", "document", "microphone"]);
 
 export async function POST(request: Request) {
   const accessToken = await getAccessToken();
@@ -29,8 +30,10 @@ export async function POST(request: Request) {
   const body = new FormData();
   body.set("file", file, file.name);
   body.set("clientUploadId", String(form.get("clientUploadId") ?? crypto.randomUUID()));
-  // `source` is the physical source, not the feature: task and HR uploads use "document".
-  body.set("source", "document");
+  // `source` is the physical source, not the feature: task and HR uploads use "document"; chat
+  // photos send "library".
+  const source = String(form.get("source") ?? "");
+  body.set("source", SOURCES.has(source) ? source : "document");
   // What the file is for: a staff photo (JPG/PNG up to 5 MB), a task reference (Assign task), a
   // time-off supporting document, or a personal document (PDF/JPG/PNG up to 10 MB).
   // Left out, the files service applies its default (task answer uploads).

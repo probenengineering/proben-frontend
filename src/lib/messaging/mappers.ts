@@ -85,7 +85,8 @@ export function toChatMessage(message: ApiMessage, context: MessageContext): Cha
       ? {
           name: attachment.name,
           size: sizeLabel(attachment.sizeBytes),
-          href: fileHref(attachment.fileId, attachment.name),
+          // Still uploading (no id yet): no link.
+          href: attachment.fileId ? fileHref(attachment.fileId, attachment.name) : undefined,
         }
       : undefined,
     reactions: message.reactions?.map((r) => ({

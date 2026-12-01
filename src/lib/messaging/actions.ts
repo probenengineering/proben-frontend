@@ -24,15 +24,19 @@ export interface SendInput {
   clientMessageId: string;
   body: string;
   replyToMessageId?: string;
+  /** Uploaded files (POST /api/files, purpose message_attachment) to attach. */
+  attachmentIds?: string[];
 }
 
 export async function sendMessage(conversationId: string, input: SendInput) {
+  const attachmentIds = input.attachmentIds?.map(String).filter(Boolean);
   return run(() =>
     messaging<ApiMessage>(`/conversations/${id(conversationId)}/messages`, {
       body: {
         clientMessageId: String(input.clientMessageId),
-        body: String(input.body),
+        body: input.body ? String(input.body) : undefined,
         replyToMessageId: input.replyToMessageId || undefined,
+        attachmentIds: attachmentIds?.length ? attachmentIds : undefined,
       },
     }),
   );
@@ -92,6 +96,19 @@ export async function loadMessages(
 
 export async function lookupStaffNames(ids: string[]): Promise<NameMap> {
   return lookupNames(ids.slice(0, 200));
+}
+
+/**
+ * Open the one-to-one chat with someone (POST /conversations/direct), or get the existing one.
+ * `staffId` is the person's account id (the uuid, not the "STF-0104" staff number).
+ */
+export async function startDirectChat(staffId: string) {
+  return run(async () => {
+    const conversation = await messaging<{ id: string }>("/conversations/direct", {
+      body: { staffId: String(staffId) },
+    });
+    return { id: conversation.id };
+  });
 }
 
 /** Mute (no notifications) or unmute a chat for yourself. */

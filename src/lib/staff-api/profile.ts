@@ -105,6 +105,10 @@ export async function getStaffProfilePage(id: string): Promise<ProfilePageResult
       assignTasks:
         canPersonally(user?.permissions, "tasks.assign") ||
         can(user?.permissions, PERMISSIONS.manageOrg),
+      message:
+        !!user &&
+        user.id !== person.id &&
+        canPersonally(user.permissions, PERMISSIONS.messagingUse),
     },
   };
 }

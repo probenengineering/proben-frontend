@@ -19,6 +19,8 @@ export interface StaffTableProps {
   filters?: StaffFilters;
   canManage?: boolean;
   canAssignTasks?: boolean;
+  /** messaging.use: Send message on other active people's rows. */
+  messaging?: { meId: string } | null;
   onAction?: (action: StaffRowAction, staff: StaffMember) => void;
 }
 
@@ -35,6 +37,7 @@ export function StaffTable({
   filters: f,
   canManage,
   canAssignTasks,
+  messaging,
   onAction = () => {},
 }: StaffTableProps) {
   return (
@@ -57,6 +60,7 @@ export function StaffTable({
                 staff={staff}
                 canManage={canManage}
                 canAssignTasks={canAssignTasks}
+                canMessage={!!messaging && staff.id !== messaging.meId}
                 onAction={onAction}
               />
             ))

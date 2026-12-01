@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { FilterSelect, PillSearch, TeamMemberCard } from "@/components/molecules";
+import { useStartChat } from "@/hooks/useStartChat";
 import type { HomeTeamMember } from "@/types/home";
 
 // Home team tab (Figma 60:13930): search (280px), Role and On shift filters, "8 members · 4 on
@@ -14,6 +15,7 @@ export interface HomeTeamTabProps {
 type ShiftFilter = "any" | "on" | "off";
 
 export function HomeTeamTab({ team }: HomeTeamTabProps) {
+  const { startChat, startingWith } = useStartChat();
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("all");
   const [onShift, setOnShift] = useState<ShiftFilter>("any");
@@ -74,7 +76,12 @@ export function HomeTeamTab({ team }: HomeTeamTabProps) {
       ) : (
         <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
           {shown.map((m) => (
-            <TeamMemberCard key={m.id} member={m} />
+            <TeamMemberCard
+              key={m.id}
+              member={m}
+              onMessage={() => startChat(m.id)}
+              opening={startingWith === m.id}
+            />
           ))}
         </ul>
       )}

@@ -18,14 +18,16 @@ import { showToast } from "@/lib/toast";
 
 // State and actions for the open chat, backed by the messaging API.
 // Sending shows the message straight away and retries with the same clientMessageId (the server
-// ignores duplicates). Edit, delete and reactions change the screen first and undo on failure.
+// ignores duplicates). Files upload first (POST /api/files, message_attachment), then go out as
+// attachmentIds; the message stays "pending_scan" until the malware scan clears it. Edit, delete and reactions change the screen first and undo on failure.
 
 interface ChatStore {
   days: MessageDay[];
   replyTo: ChatMessageData | null;
   setReplyTo: (message: ChatMessageData | null) => void;
   send: (text: string) => void;
-  sendFile: (file: File) => void;
+  /** Sends one file, with `text` as its caption. */
+  sendFile: (file: File, text?: string) => void;
   edit: (id: string, text: string) => void;
   remove: (id: string) => void;
   toggleReaction: (id: string, emoji: string) => void;
@@ -47,6 +49,21 @@ export interface ChatProviderProps {
   targets: ChatTarget[];
   maxLength?: number;
   children: ReactNode;
+}
+
+/** Uploads a chat file through /api/files; resolves to the new file's id. */
+async function uploadAttachment(file: File): Promise<ActionResult<string>> {
+  const body = new FormData();
+  body.set("file", file, file.name);
+  body.set("clientUploadId", crypto.randomUUID());
+  body.set("purpose", "message_attachment");
+  body.set("source", file.type.startsWith("image/") ? "library" : "document");
+  const res = await fetch("/api/files", { method: "POST", body }).catch(() => null);
+  const data = (await res?.json().catch(() => null)) as { id?: string; message?: string } | null;
+  if (!res?.ok || !data?.id) {
+    return { ok: false, error: data?.message ?? "We couldn't upload this file. Try again." };
+  }
+  return { ok: true, data: data.id };
 }
 
 async function sendWithRetry(conversationId: string, input: Parameters<typeof sendMessage>[1]) {
@@ -91,10 +108,10 @@ export function ChatProvider(props: ChatProviderProps) {
     }));
   }, [messages, names, meId, pending]);
 
-  const send = (text: string) => {
+  /** Shows the message at once (with the file's card), uploads the file if any, then sends. */
+  const post = (text: string, file?: File) => {
     const clientMessageId = crypto.randomUUID();
     const replyToMessageId = replyTo?.id;
-    const now = new Date().toISOString();
     merge([
       {
         id: clientMessageId,
@@ -102,31 +119,42 @@ export function ChatProvider(props: ChatProviderProps) {
         seq: null,
         senderId: meId,
         kind: "user",
-        body: text,
+        body: text || null,
         status: "sent",
         replyToMessageId,
-        createdAt: now,
+        createdAt: new Date().toISOString(),
+        // No fileId yet: the card shows without a download link until the real message lands.
+        attachments: file
+          ? [{ fileId: "", name: file.name, mimeType: file.type, sizeBytes: file.size }]
+          : undefined,
       },
     ]);
     setPending((current) => new Set(current).add(clientMessageId));
     setReplyTo(null);
-    void sendWithRetry(conversationId, { clientMessageId, body: text, replyToMessageId }).then(
-      (result) => {
-        drop(clientMessageId);
-        setPending((current) => new Set([...current].filter((id) => id !== clientMessageId)));
-        if (result.ok) merge([result.data]);
-        else showToast("error", `Message not sent. ${result.error}`);
-      },
-    );
+    void (async () => {
+      const upload = file ? await uploadAttachment(file) : null;
+      const result: ActionResult<ApiMessage> =
+        upload && !upload.ok
+          ? upload
+          : await sendWithRetry(conversationId, {
+              clientMessageId,
+              body: text,
+              replyToMessageId,
+              attachmentIds: upload?.ok ? [upload.data] : undefined,
+            });
+      drop(clientMessageId);
+      setPending((current) => new Set([...current].filter((id) => id !== clientMessageId)));
+      if (result.ok) merge([result.data]);
+      else showToast("error", `${file ? "File" : "Message"} not sent. ${result.error}`);
+    })();
   };
 
   const store: ChatStore = {
     days,
     replyTo,
     setReplyTo,
-    send,
-    // Uploads need the files service's `source` value, which isn't documented yet.
-    sendFile: () => showToast("error", "Sending files isn’t available yet."),
+    send: (text) => post(text),
+    sendFile: (file, text = "") => post(text, file),
     edit: (id, text) =>
       void optimistic(
         id,

@@ -71,4 +71,6 @@ export interface ProfileAbilities {
   manage: boolean;
   /** tasks.assign (or org.manage): Assign task. */
   assignTasks: boolean;
+  /** messaging.use, and the profile isn't yours: Send message. */
+  message: boolean;
 }

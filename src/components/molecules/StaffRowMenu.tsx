@@ -5,11 +5,12 @@ import type { StaffMember } from "@/lib/staff";
 import { type RowAction, RowActionMenu } from "./RowActionMenu";
 
 // The ⋯ on a staff row (Figma "Row actions menu" 103:18467): View profile, Edit details, Assign
-// role, Assign homes, Assign task, then the red Deactivate. Beyond Figma: "Resend invite" ("Send
-// invite" when it was never sent) for pending people, and Reactivate in place of Deactivate for
-// inactive people. Items the signed-in person can't use are left out (the backend still checks).
+// role, Assign homes, Assign task, then the red Deactivate. Beyond Figma: "Send message" (active
+// people other than you; opens the one-to-one chat), "Resend invite" ("Send invite" when it was
+// never sent) for pending people, and Reactivate in place of Deactivate for inactive people.
+// Items the signed-in person can't use are left out (the backend still checks).
 export type StaffRowAction =
-  "view" | "edit" | "role" | "homes" | "task" | "invite" | "reactivate" | "deactivate";
+  "view" | "message" | "edit" | "role" | "homes" | "task" | "invite" | "reactivate" | "deactivate";
 
 export interface StaffRowMenuProps {
   staff: Pick<StaffMember, "name" | "status" | "notInvited">;
@@ -17,6 +18,8 @@ export interface StaffRowMenuProps {
   canManage?: boolean;
   /** tasks.assign: Assign task. */
   canAssignTasks?: boolean;
+  /** messaging.use, and this isn't you: Send message (active people only). */
+  canMessage?: boolean;
   onAction: (action: StaffRowAction) => void;
   onOpenChange?: (open: boolean) => void;
 }
@@ -25,10 +28,17 @@ function itemsFor({
   staff,
   canManage,
   canAssignTasks,
+  canMessage,
 }: Omit<StaffRowMenuProps, "onAction" | "onOpenChange">): RowAction<StaffRowAction>[] {
   const inactive = staff.status === "inactive";
   const items: (RowAction<StaffRowAction> | false | undefined)[] = [
     { action: "view", icon: "menu-people-18", label: "View profile" },
+    canMessage &&
+      staff.status === "active" && {
+        action: "message",
+        icon: "search-message-18",
+        label: "Send message",
+      },
     canManage && { action: "edit", icon: "menu-edit-18", label: "Edit details" },
     canManage && { action: "role", icon: "menu-role-18", label: "Assign role" },
     canManage && { action: "homes", icon: "menu-homes-18", label: "Assign homes" },

@@ -7,8 +7,8 @@ import { useChat } from "@/lib/chat-store";
 import { sizeLabel } from "@/lib/messaging/mappers";
 
 // The message box wired to the chat: sends text, shows the reply being written, and keeps picked
-// files in the box until they're sent or removed. Sending files isn't available yet (the store says
-// so), so they stay in the box after Send.
+// files in the box until they're sent or removed. On Send each file goes as its own message (the
+// typed text as the first one's caption) and the box clears.
 export interface ChatComposerProps {
   /** Show the attach buttons (hidden when this person may not send files). */
   canAttach?: boolean;
@@ -21,8 +21,10 @@ export function ChatComposer({ canAttach = true }: ChatComposerProps) {
   return (
     <MessageComposer
       onSend={(text) => {
-        if (text) send(text);
-        if (files[0]) sendFile(files[0].file);
+        // One message per file (a message shows one attachment); the text goes with the first.
+        if (files.length === 0) return void send(text);
+        files.forEach(({ file }, i) => sendFile(file, i === 0 ? text : ""));
+        setFiles([]);
       }}
       onAttach={(file) => setFiles((current) => [...current, { id: crypto.randomUUID(), file }])}
       files={files.map(({ id, file }) => ({ id, name: file.name, size: sizeLabel(file.size) }))}

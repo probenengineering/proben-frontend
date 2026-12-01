@@ -30,10 +30,18 @@ export interface StaffRowProps {
   staff: StaffMember;
   canManage?: boolean;
   canAssignTasks?: boolean;
+  /** messaging.use, and this isn't you: Send message. */
+  canMessage?: boolean;
   onAction: (action: StaffRowAction, staff: StaffMember) => void;
 }
 
-export function StaffRow({ staff, canManage, canAssignTasks, onAction }: StaffRowProps) {
+export function StaffRow({
+  staff,
+  canManage,
+  canAssignTasks,
+  canMessage,
+  onAction,
+}: StaffRowProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [firstHome, ...otherHomes] = staff.homes;
   // Created without sending the invitation (sendInvite: false): same tone, "Not invited".
@@ -98,6 +106,7 @@ export function StaffRow({ staff, canManage, canAssignTasks, onAction }: StaffRo
           staff={staff}
           canManage={canManage}
           canAssignTasks={canAssignTasks}
+          canMessage={canMessage}
           onAction={(action) => onAction(action, staff)}
           onOpenChange={setMenuOpen}
         />

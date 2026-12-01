@@ -42,6 +42,7 @@ export default async function StaffPage({
         error={preview ? undefined : directory.error}
         canManage={directory.canManage}
         canAssignTasks={directory.canAssignTasks}
+        messaging={directory.messaging}
       />
     </TasksTemplate>
   );

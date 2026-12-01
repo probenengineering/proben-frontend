@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { NoticeBanner, StaffStats, type StaffRowAction } from "@/components/molecules";
 import { useStaffFilters } from "@/hooks/useStaffFilters";
+import { useStartChat } from "@/hooks/useStartChat";
 import type { StaffMember } from "@/lib/staff";
 import {
   deactivateStaffAction,
@@ -30,6 +31,8 @@ export interface AllStaffProps {
   error?: string;
   canManage?: boolean;
   canAssignTasks?: boolean;
+  /** messaging.use: Send message on other active people's rows; null/undefined without it. */
+  messaging?: { meId: string } | null;
 }
 
 interface Pending {
@@ -41,9 +44,11 @@ function Loaded({
   initial,
   canManage,
   canAssignTasks,
+  messaging,
 }: AllStaffProps & { initial: StaffPageResult }) {
   const filters = useStaffFilters(initial);
   const router = useRouter();
+  const { startChat } = useStartChat();
   const [deactivating, setDeactivating] = useState<Pending | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -55,6 +60,8 @@ function Loaded({
     switch (action) {
       case "view":
         return router.push(`/staff/${person.id}`);
+      case "message":
+        return startChat(person.id);
       case "role":
         return router.push(`/staff/${person.id}/role`);
       case "homes":
@@ -104,6 +111,7 @@ function Loaded({
         filters={filters}
         canManage={canManage}
         canAssignTasks={canAssignTasks}
+        messaging={messaging}
         onAction={(action, person) => void onAction(action, person)}
       />
       {deactivating && (
@@ -120,7 +128,7 @@ function Loaded({
   );
 }
 
-export function AllStaff({ initial, error, canManage, canAssignTasks }: AllStaffProps) {
+export function AllStaff({ initial, error, canManage, canAssignTasks, messaging }: AllStaffProps) {
   return (
     <div className="flex min-h-full flex-1 flex-col gap-5 px-5">
       {!initial ? (
@@ -138,7 +146,12 @@ export function AllStaff({ initial, error, canManage, canAssignTasks }: AllStaff
       ) : initial.counts.all === 0 ? (
         <StaffEmpty action={canManage ? <AddStaffButton icon="user-add-empty-18" /> : null} />
       ) : (
-        <Loaded initial={initial} canManage={canManage} canAssignTasks={canAssignTasks} />
+        <Loaded
+          initial={initial}
+          canManage={canManage}
+          canAssignTasks={canAssignTasks}
+          messaging={messaging}
+        />
       )}
     </div>
   );

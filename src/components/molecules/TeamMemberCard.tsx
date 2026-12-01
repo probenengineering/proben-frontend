@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import { Icon, InitialsAvatar } from "@/components/atoms";
 import { cn } from "@/lib/utils";
 import type { HomeTeamMember } from "@/types/home";
@@ -17,9 +15,13 @@ const TONES = {
 
 export interface TeamMemberCardProps {
   member: HomeTeamMember;
+  /** Message: opens the one-to-one chat with this person. */
+  onMessage: () => void;
+  /** While their chat is opening. */
+  opening?: boolean;
 }
 
-export function TeamMemberCard({ member: m }: TeamMemberCardProps) {
+export function TeamMemberCard({ member: m, onMessage, opening }: TeamMemberCardProps) {
   return (
     <li
       className={cn(
@@ -53,12 +55,16 @@ export function TeamMemberCard({ member: m }: TeamMemberCardProps) {
         <p className="flex h-8 items-center type-ui-13 font-medium text-green-ink">This is you</p>
       ) : (
         <div className="mt-auto flex gap-2">
-          <Link
-            href="/messages"
-            className="flex h-8.5 flex-1 items-center justify-center rounded-full border border-grey-300 bg-white type-ui-13-20 font-semibold text-grey-700 hover:bg-slate-50"
+          <button
+            type="button"
+            onClick={onMessage}
+            disabled={opening}
+            aria-busy={opening}
+            aria-label={`Message ${m.name}`}
+            className="flex h-8.5 flex-1 items-center justify-center rounded-full border border-grey-300 bg-white type-ui-13-20 font-semibold text-grey-700 enabled:hover:bg-slate-50 disabled:opacity-60"
           >
-            Message
-          </Link>
+            {opening ? "Opening…" : "Message"}
+          </button>
           {m.phone && (
             <a
               href={`tel:${m.phone.replace(/[^\d+]/g, "")}`}
