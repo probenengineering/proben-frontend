@@ -15,9 +15,31 @@ export interface FormFieldShellProps {
   error?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** "dialog" = Create a group (Figma 137:36921): Medium 13 ink label with a plain "*", error 12 field-error. */
+  tone?: FieldTone;
 }
 
-export function fieldBox({ error, disabled }: { error?: boolean; disabled?: boolean }) {
+export type FieldTone = "form" | "dialog";
+
+export function fieldBox({
+  error,
+  disabled,
+  tone = "form",
+}: {
+  error?: boolean;
+  disabled?: boolean;
+  tone?: FieldTone;
+}) {
+  if (tone === "dialog") {
+    // Figma 137:36923 / error 137:37261: 44px, black-10 border, 12px radius, 14px sides, 14/17
+    // ink; empty-name error = 1.5px field-error border. Focus has no frame: green-cta border.
+    return cn(
+      "flex h-11 w-full items-center gap-2 rounded-[12px] bg-white px-3.5 type-ui-14-17 text-ink transition-[border-color]",
+      error
+        ? "border-[1.5px] border-field-error"
+        : "border border-black-10 focus-within:border-green-cta",
+    );
+  }
   return cn(
     "flex h-11 w-full items-center gap-2 rounded-[12px] border pr-3 pl-3.5 type-ui-14 transition-[border-color,box-shadow]",
     disabled
@@ -36,7 +58,26 @@ export function FormFieldShell({
   error,
   children,
   className,
+  tone = "form",
 }: FormFieldShellProps) {
+  if (tone === "dialog") {
+    return (
+      <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
+        <label htmlFor={htmlFor} className="type-ui-13-16 font-medium text-ink">
+          {label}
+          {required && " *"}
+        </label>
+        {children}
+        {error ? (
+          <p role="alert" className="type-ui-12-15 text-field-error">
+            {error}
+          </p>
+        ) : (
+          helper && <p className="type-ui-12-15 text-black-60">{helper}</p>
+        )}
+      </div>
+    );
+  }
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       <label htmlFor={htmlFor} className="flex gap-0.5 type-ui-14 font-medium">

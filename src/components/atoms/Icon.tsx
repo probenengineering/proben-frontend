@@ -232,7 +232,14 @@ export type IconName =
   | "info-blue-18"
   | "tick-circle-green-18"
   | "warning-red-18"
-  | "info-red-dark-18";
+  | "info-red-dark-18"
+  // Create a group (Figma 137:40623 menu, 137:37589 members).
+  | "plus-16"
+  | "message-add-14"
+  | "profile-2user-14"
+  | "tick-square-24"
+  | "search-normal-24"
+  | "volume-high-14";
 
 export interface IconProps {
   name: IconName;

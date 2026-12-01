@@ -12,9 +12,10 @@ import { sizeLabel } from "@/lib/messaging/mappers";
 export interface ChatComposerProps {
   /** Show the attach buttons (hidden when this person may not send files). */
   canAttach?: boolean;
+  placeholder?: string;
 }
 
-export function ChatComposer({ canAttach = true }: ChatComposerProps) {
+export function ChatComposer({ canAttach = true, placeholder }: ChatComposerProps) {
   const { send, sendFile, replyTo, setReplyTo, maxLength } = useChat();
   const [files, setFiles] = useState<{ id: string; file: File }[]>([]);
 
@@ -31,6 +32,7 @@ export function ChatComposer({ canAttach = true }: ChatComposerProps) {
       onRemoveFile={(id) => setFiles((current) => current.filter((f) => f.id !== id))}
       maxLength={maxLength}
       canAttach={canAttach}
+      placeholder={placeholder}
       reply={
         replyTo
           ? { author: replyTo.author, text: replyTo.text ?? replyTo.attachment?.name ?? "" }

@@ -25,6 +25,8 @@ export interface MessageComposerProps {
   maxLength?: number;
   /** Show the image / attach / + buttons (hidden for people who may not send files). */
   canAttach?: boolean;
+  /** Groups: "Message Night shift — Maryland" (Figma 137:38272). */
+  placeholder?: string;
 }
 
 export function MessageComposer({
@@ -36,6 +38,7 @@ export function MessageComposer({
   onCancelReply,
   maxLength,
   canAttach = true,
+  placeholder = "Type a message",
 }: MessageComposerProps) {
   const [value, setValue] = useState("");
   const imageInput = useRef<HTMLInputElement>(null);
@@ -88,7 +91,7 @@ export function MessageComposer({
         )}
         <Input
           aria-label="Message"
-          placeholder="Type a message"
+          placeholder={placeholder}
           value={value}
           maxLength={maxLength}
           onChange={(event) => setValue(event.target.value)}

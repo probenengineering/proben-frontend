@@ -8,12 +8,27 @@ const variants = {
 } satisfies Record<string, { className: string; icon: IconName }>;
 
 export interface ToastProps {
-  variant: keyof typeof variants;
+  /** "notice": the dark confirmation toast, e.g. "Group created · 3 members notified". */
+  variant: keyof typeof variants | "notice";
   message: string;
   className?: string;
 }
 
 export function Toast({ variant, message, className }: ToastProps) {
+  if (variant === "notice") {
+    // Figma "Group created" toast (137:38274): ink, 12px radius, 16 × 12 padding, Inter Medium
+    // 13/16 white with "✓" in the text (no icon), as wide as its text, centred.
+    return (
+      <div
+        className={cn(
+          "mx-auto w-fit max-w-full rounded-[12px] bg-ink px-4 py-3 type-ui-13-16 font-medium whitespace-pre-wrap text-white",
+          className,
+        )}
+      >
+        {`✓  ${message}`}
+      </div>
+    );
+  }
   return (
     <div
       className={cn(

@@ -22,6 +22,18 @@ const variants = {
   green: { base: "default", className: "border-0 bg-green-500 text-white hover:bg-green-500/90" },
   /** "Clock out". */
   dark: { base: "default", className: "border-0 bg-slate-900 text-white hover:bg-slate-900/90" },
+  /** Create a group "Next: add members" / "Create group" (Figma 137:36934): disabled at 45%. */
+  cta: {
+    base: "default",
+    className:
+      "border-0 bg-green-cta text-white transition-[background-color,opacity,scale] hover:bg-green-cta/90 active:scale-[0.97] disabled:opacity-45 motion-reduce:active:scale-100",
+  },
+  /** Create a group "Cancel" / "Back": no fill, ink text. */
+  plain: {
+    base: "ghost",
+    className:
+      "border-0 bg-transparent text-ink transition-[background-color,scale] hover:bg-white-200 active:scale-[0.97] motion-reduce:active:scale-100",
+  },
   /** "Break used": greyed and not clickable. */
   muted: {
     base: "default",
@@ -37,6 +49,8 @@ const sizes = {
   "pill-md": "h-auto rounded-full px-4 py-2 type-ui-14 font-semibold",
   /** Modal actions: as "pill" with 11px vertical padding. */
   "pill-lg": "h-auto rounded-full px-4.5 py-[11px] type-ui-14 font-semibold",
+  /** Create a group actions (Figma 137:36932): 18px × 11px, Inter Semi Bold 14/17 → 39px. */
+  "pill-dialog": "h-auto rounded-full px-4.5 py-[11px] type-ui-14-17 font-semibold",
   /** Event popover actions: Inter Semi Bold 13/20, 12px × 8px padding ("Mark complete"). */
   "pill-compact": "h-auto rounded-full px-3 py-2 type-ui-13-20 font-semibold",
   /** "Pick up": Inter Semi Bold 13/18, 12px × 6px padding. */

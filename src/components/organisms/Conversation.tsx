@@ -4,27 +4,38 @@ import { ConversationHeader, type ConversationHeaderProps } from "@/components/m
 
 import { ChatComposer } from "./ChatComposer";
 
-// Figma: an open chat. Header, the messages (scrolling), the message box.
-// With no messages it shows a centred "Today 00:00" like the empty-chat frame.
+// Figma: an open chat (137:37942 group, 137:41304 direct). Header, the messages (scrolling), the
+// message box. The thread (children) shows its own "Today" pill and intro when it's empty.
 export interface ConversationProps {
   name: string;
   avatarSrc?: string;
   avatar?: ConversationHeaderProps["avatar"];
-  /** Where "more" in the header goes (the profile panel). */
+  group?: boolean;
+  /** Under the name: "4 members · You, John…" or "Nurse · Maryland Home". */
+  subtitle?: string;
+  /** Beside "more", e.g. "Add members". */
+  action?: ReactNode;
+  /** Where "more" and the name go (profile panel or group info). */
   profileHref: string;
-  /** The message thread. Leave out for an empty chat. */
+  /** The message thread. */
   children?: ReactNode;
   /** Show the attach buttons (messaging.attachments.send and the provider allows files). */
   canAttach?: boolean;
+  /** Message box placeholder (groups: "Message <group>"). */
+  placeholder?: string;
 }
 
 export function Conversation({
   name,
   avatarSrc,
   avatar,
+  group,
+  subtitle,
+  action,
   profileHref,
   children,
   canAttach = true,
+  placeholder,
 }: ConversationProps) {
   return (
     <section className="flex h-full w-full flex-col items-center pb-5">
@@ -32,17 +43,14 @@ export function Conversation({
         name={name}
         avatarSrc={avatarSrc}
         avatar={avatar}
+        group={group}
+        subtitle={subtitle}
+        action={action}
         moreHref={profileHref}
       />
-      <div className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto">
-        {children ?? (
-          <p className="my-auto w-full text-center type-paragraph-sm font-medium text-black-60">
-            Today 00:00
-          </p>
-        )}
-      </div>
+      <div className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto">{children}</div>
       <div className="w-full px-5">
-        <ChatComposer canAttach={canAttach} />
+        <ChatComposer canAttach={canAttach} placeholder={placeholder} />
       </div>
     </section>
   );

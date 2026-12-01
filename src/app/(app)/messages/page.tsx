@@ -29,6 +29,7 @@ export default async function MessagesPage({ searchParams }: PageProps<"/message
           groupSections={inbox.groupSections}
           announcementSections={inbox.announcementSections}
           error={inbox.error}
+          canStart={inbox.canStart}
         />
       }
     />

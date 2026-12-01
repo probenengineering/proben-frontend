@@ -6,6 +6,8 @@ import { Avatar, Chip, Separator } from "@/components/atoms";
 import { AvatarPair, ChatListItem, ChatSection, EmptyState } from "@/components/molecules";
 import type { ChatAvatarData, ChatSectionData } from "@/lib/chat-types";
 
+import { InboxNewActions } from "./InboxNewActions";
+
 // Figma: chat list column (384px). Filter chips, then the sections given (Pinned, Groups, DMs).
 // The chips switch between Chats, Groups and Announcements (no design yet: plain list or empty state).
 export interface ChatListProps {
@@ -17,6 +19,14 @@ export interface ChatListProps {
   defaultTab?: ChatTab;
   /** Shown instead of the chats, e.g. when they couldn't be loaded. */
   error?: string;
+  /** The + at the end of the tabs (Figma 137:40310): New chat / Create new group. */
+  canStart?: {
+    chat: boolean;
+    group: boolean;
+    manage: boolean;
+    announce: boolean;
+    announceAll: boolean;
+  };
 }
 
 type ChatTab = "chats" | "groups" | "announcements";
@@ -45,6 +55,7 @@ export function ChatList({
   announcementSections = [],
   defaultTab = "chats",
   error,
+  canStart,
 }: ChatListProps) {
   const [tab, setTab] = useState<ChatTab>(defaultTab);
   const shown =
@@ -52,12 +63,23 @@ export function ChatList({
   const empty = error ?? (shown.every((s) => s.chats.length === 0) ? EMPTY[tab] : undefined);
   return (
     <div className="flex h-full w-full flex-col gap-5 overflow-y-auto py-5 md:border-r md:border-divider">
-      <div className="flex h-7.75 shrink-0 items-center gap-2 px-5">
-        {TABS.map((t) => (
-          <Chip key={t.id} selected={tab === t.id} onClick={() => setTab(t.id)}>
-            {t.label}
-          </Chip>
-        ))}
+      <div className="flex h-7.75 shrink-0 items-center justify-between gap-2 px-5">
+        <div className="flex items-center gap-2">
+          {TABS.map((t) => (
+            <Chip key={t.id} selected={tab === t.id} onClick={() => setTab(t.id)}>
+              {t.label}
+            </Chip>
+          ))}
+        </div>
+        {canStart && (
+          <InboxNewActions
+            canChat={canStart.chat}
+            canCreateGroup={canStart.group}
+            canManageGroups={canStart.manage}
+            canAnnounce={canStart.announce}
+            canAnnounceToAll={canStart.announceAll}
+          />
+        )}
       </div>
 
       {empty ? (

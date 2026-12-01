@@ -18,12 +18,14 @@ export const metadata: Metadata = {
 
 type Props = PageProps<"/messages/[conversationId]/profile">;
 
-// A chat with the other person's profile beside it (Figma 13:51414).
+// A chat with the other person's profile beside it (Figma 13:51414); for a group, its info drawer.
 export default async function ChatProfilePage({ params, searchParams }: Props) {
   // Not allowed here (e.g. a typed URL) → sent to Home; see lib/auth/access.ts.
   await requireAccess("messages");
   const filters = parseFilters(await searchParams);
   const screen = await loadChat((await params).conversationId, filters);
+  // Groups: the group info drawer over the chat (Figma 137:40624).
+  if (screen.conversation.type !== "direct") return <ChatTemplate screen={screen} groupInfo />;
   const profile = await loadProfile(screen.conversation, screen.me.id, screen.title);
   return (
     <ChatTemplate

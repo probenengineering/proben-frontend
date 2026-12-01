@@ -2,21 +2,31 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { ChatMessage, DateDivider, type MessageAction } from "@/components/molecules";
+import { ChatIntro, EventPill, type MessageAction } from "@/components/molecules";
 import { useChat } from "@/lib/chat-store";
 import type { ChatMessageData } from "@/lib/chat-types";
+import type { AnnouncementInfo } from "@/lib/messaging/announcement-cards";
 import { copyText } from "@/lib/clipboard";
 import { showToast } from "@/lib/toast";
 
 import { DeleteMessageDialog } from "./DeleteMessageDialog";
 import { ForwardMessageDialog } from "./ForwardMessageDialog";
+import { ThreadEntry } from "./ThreadEntry";
 
-// Messages in an open chat, grouped by day with a date divider above each day (from the chat store).
-// Reply → reply bar in the message box; Edit → inline editor; Copy → clipboard + toast;
-// Delete / Forward → their dialogs. Scrolls to the newest message when one arrives; scrolling to
-// the top loads older messages.
+// Messages in an open chat, grouped by day under a "Today" pill (Figma 137:38262: 24px padding,
+// 12px gaps, centred pills); system events are pills too. While nobody has written anything,
+// `intro` shows under them ("Say hello to your new group 👋"). Reply → reply bar in the message
+// box; Edit → inline editor; Copy → clipboard + toast; Delete / Forward → their dialogs. Scrolls
+// to the newest message when one arrives; scrolling to the top loads older messages.
+export interface MessageThreadProps {
+  intro?: { title: string; text: string };
+  /** Groups with manager settings: the pill under "created the group" (137:40300). */
+  settingsLine?: string;
+  /** Announcement channels: card details by message id (137:43625). */
+  announcements?: Record<string, AnnouncementInfo>;
+}
 
-export function MessageThread() {
+export function MessageThread({ intro, settingsLine, announcements }: MessageThreadProps) {
   const { days, edit, remove, toggleReaction, setReplyTo, forward, targets, hasMore, loadOlder } =
     useChat();
   const [dialog, setDialog] = useState<{ action: MessageAction; message: ChatMessageData } | null>(
@@ -53,33 +63,41 @@ export function MessageThread() {
   };
   const close = (open: boolean) => !open && setDialog(null);
 
+  const written = days.some((d) => d.messages.some((m) => !m.event));
+
   return (
-    <div className="flex w-full flex-1 flex-col gap-5.5 py-5">
+    // 22px between days (earlier chat frames); 12px within a day (137:38262).
+    <div className="flex w-full flex-1 flex-col gap-5.5 py-6">
       <div ref={start} />
       {days.length === 0 && (
-        // Figma's empty-chat frame.
-        <p className="my-auto w-full text-center type-paragraph-sm font-medium text-black-60">
-          Today 00:00
-        </p>
+        <section className="flex flex-col items-center gap-3">
+          <EventPill>Today</EventPill>
+          {intro && <ChatIntro {...intro} />}
+        </section>
       )}
-      {days.map((day) => (
-        <section key={day.label} className="flex w-full flex-col gap-5">
-          <DateDivider label={day.label} />
+      {days.map((day, i) => (
+        <section key={day.label} className="flex w-full flex-col gap-3">
+          <div className="flex justify-center px-6">
+            <EventPill>{day.label}</EventPill>
+          </div>
           <div className="flex w-full flex-col gap-3">
-            {day.messages.map(({ id, ...message }) => (
-              <ChatMessage
-                key={id}
-                {...message}
-                editing={editingId === id}
-                onAction={(action) => handle(action, { id, ...message })}
-                onReact={(emoji) => toggleReaction(id, emoji)}
+            {day.messages.map((message) => (
+              <ThreadEntry
+                key={message.id}
+                message={message}
+                announcement={announcements?.[message.id]}
+                settingsLine={settingsLine}
+                editing={editingId === message.id}
+                onAction={(action) => handle(action, message)}
+                onReact={(emoji) => toggleReaction(message.id, emoji)}
                 onEditSave={(text) => {
-                  if (text.trim() && text !== message.text) edit(id, text.trim());
+                  if (text.trim() && text !== message.text) edit(message.id, text.trim());
                   setEditingId(null);
                 }}
                 onEditCancel={() => setEditingId(null)}
               />
             ))}
+            {!written && intro && i === days.length - 1 && <ChatIntro {...intro} />}
           </div>
         </section>
       ))}

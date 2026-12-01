@@ -32,8 +32,48 @@ export function avatarFor(id: string | null | undefined, name: string): ChatAvat
 export const nameOf = (names: NameMap, id: string | null | undefined) =>
   (id && names[id]) || UNKNOWN;
 
-const dayLabel = (date: Date) =>
-  date.toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
+/** The day pill above each day (Figma 137:38263): "Today", "Yesterday", else "01 December 2026". */
+function dayLabel(date: Date) {
+  const day = (d: Date) => d.toDateString();
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (day(date) === day(new Date())) return "Today";
+  if (day(date) === day(yesterday)) return "Yesterday";
+  return date.toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
+}
+
+/** "A", "A and B", "A, B and C". */
+const listNames = (items: string[]) =>
+  items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+
+/**
+ * A system event as a line (Figma 137:38265). Only `group_created` is documented ({ name,
+ * actorId }); the others are read the same way if the backend sends them. Unknown ones are hidden.
+ */
+function eventText(message: ApiMessage, names: NameMap): string | null {
+  const event = message.system;
+  if (!event?.type) return null;
+  const actor = nameOf(names, event.actorId ?? message.senderId);
+  const people = listNames((event.staffIds ?? []).map((id) => nameOf(names, id)));
+  switch (event.type) {
+    case "group_created":
+      return event.name
+        ? `${actor} created the group “${event.name}”`
+        : `${actor} created the group`;
+    case "members_added":
+    case "member_added":
+      return people ? `${actor} added ${people}` : null;
+    case "members_removed":
+    case "member_removed":
+      return people ? `${actor} removed ${people}` : null;
+    case "member_left":
+      return `${actor} left the group`;
+    case "group_renamed":
+      return event.name ? `${actor} renamed the group “${event.name}”` : null;
+    default:
+      return null;
+  }
+}
 // Figma shows times like "0:58" and "12:58".
 const timeLabel = (date: Date) =>
   `${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`;
@@ -99,13 +139,20 @@ export function toChatMessage(message: ApiMessage, context: MessageContext): Cha
   };
 }
 
-/** Messages (in seq order) under a date divider per day. Deleted, blocked and system ones are hidden. */
+/**
+ * Messages (in seq order) under a day pill per day. System events show as grey lines; deleted,
+ * blocked and unknown system ones are hidden.
+ */
 export function groupByDay(messages: ApiMessage[], context: MessageContext): MessageDay[] {
   const days: MessageDay[] = [];
   for (const message of messages) {
-    if (message.retracted || message.kind === "system" || message.status === "blocked") continue;
+    if (message.retracted || message.status === "blocked") continue;
+    const event = message.kind === "system" ? eventText(message, context.names) : undefined;
+    if (event === null) continue;
     const label = dayLabel(sentDate(message));
-    const chat = toChatMessage(message, context);
+    const chat = event
+      ? { ...toChatMessage(message, context), event, eventType: message.system?.type }
+      : toChatMessage(message, context);
     const last = days.at(-1);
     if (last?.label === label) last.messages.push(chat);
     else days.push({ label, messages: [chat] });
@@ -160,7 +207,12 @@ export function toChatPreview(
   return {
     id: conversation.id,
     name,
-    preview: last ? (isGroup ? `${sender}: ${last.preview}` : last.preview) : "No messages yet",
+    // A new group's last message is the "created the group" system event, which has no text.
+    preview: last?.preview
+      ? isGroup
+        ? `${sender}: ${last.preview}`
+        : last.preview
+      : "No messages yet",
     time: relativeTime(conversation.lastMessageAt ?? conversation.updatedAt),
     unread: conversation.unreadCount || undefined,
     avatar: isGroup

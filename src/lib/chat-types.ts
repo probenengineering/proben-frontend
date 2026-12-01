@@ -28,6 +28,10 @@ export interface ChatMessageData {
   mine?: boolean;
   /** Still being sent. */
   pending?: boolean;
+  /** A system event ("Alison created the group …"): shown as a grey pill, not a message. */
+  event?: string;
+  /** The system event's type, e.g. "group_created" (the group settings pill goes under it). */
+  eventType?: string;
 }
 
 export interface MessageDay {

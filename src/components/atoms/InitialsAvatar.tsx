@@ -9,7 +9,8 @@ import { AvatarPhoto } from "./AvatarPhoto";
 // `ring` adds the 2px white edge used when avatars overlap.
 export interface InitialsAvatarProps {
   name: string;
-  size?: 32 | 36 | 40 | 44 | 64;
+  /** 24 = member chip in "Add members" (Figma 137:36273), initials 10/12. */
+  size?: 24 | 32 | 36 | 40 | 44 | 64;
   ring?: boolean;
   /** Background + text colour classes instead of the name-picked tint. */
   tintClassName?: string;
@@ -19,6 +20,7 @@ export interface InitialsAvatarProps {
 }
 
 const SIZES = {
+  24: "size-6 type-ui-10-tight",
   32: "size-8 type-ui-12-16",
   36: "size-9 type-ui-12",
   40: "size-10 type-ui-14",

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { ApiError, errorMessage } from "@/lib/auth/api";
-import { canPersonally, PERMISSIONS } from "@/lib/auth/permissions";
+import { can, canPersonally, PERMISSIONS } from "@/lib/auth/permissions";
 import { sessionEnded } from "@/lib/auth/session";
 import { type CurrentUser, getCurrentUser } from "@/lib/auth/user";
 import type { ChatAvatar } from "@/lib/chat-types";
@@ -25,6 +25,8 @@ import {
   orderChats,
   toApiQuery,
 } from "./filters";
+import { type AnnouncementInfo, loadAnnouncementCards } from "./announcement-cards";
+import { type ChatDetails, loadChatDetails } from "./chat-details";
 import { avatarFor, conversationTitle, type InboxSections, toInboxSections } from "./mappers";
 import type {
   ApiConversation,
@@ -53,9 +55,29 @@ export interface Inbox extends InboxSections {
   catalog: FilterCatalog | null;
   /** Why no chats show, e.g. messaging isn't enabled for this account, or nothing matches. */
   error?: string;
+  /**
+   * The inbox + menu: New chat (messaging.use), Create new group (messaging.groups.create);
+   * `manage` (messaging.groups.manage) adds the manager settings and filters to Create a group.
+   */
+  canStart: {
+    chat: boolean;
+    group: boolean;
+    manage: boolean;
+    /** messaging.announcements.send: New announcement; `announceAll` = provider-wide ("All staff"). */
+    announce: boolean;
+    announceAll: boolean;
+  };
 }
 
 const EMPTY: InboxSections = { sections: [], groupSections: [], announcementSections: [] };
+
+const startAbilities = (me: CurrentUser) => ({
+  chat: canPersonally(me.permissions, PERMISSIONS.messagingUse),
+  group: canPersonally(me.permissions, PERMISSIONS.createGroups),
+  manage: canPersonally(me.permissions, PERMISSIONS.manageGroups),
+  announce: canPersonally(me.permissions, PERMISSIONS.postAnnouncements),
+  announceAll: can(me.permissions, PERMISSIONS.postAnnouncements),
+});
 
 async function requireUser() {
   const me = await getCurrentUser();
@@ -80,7 +102,15 @@ export async function loadInbox(filters: InboxFilters = DEFAULT_FILTERS): Promis
     shown = orderChats(matching ?? all, filters);
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) sessionEnded(error);
-    const base = { me, ...EMPTY, targets: [], names: {}, filters, catalog: await catalog };
+    const base = {
+      me,
+      ...EMPTY,
+      targets: [],
+      names: {},
+      filters,
+      catalog: await catalog,
+      canStart: startAbilities(me),
+    };
     return { ...base, error: errorMessage(error) };
   }
   const ids = [...conversations, ...shown].flatMap((c) => [
@@ -111,6 +141,7 @@ export async function loadInbox(filters: InboxFilters = DEFAULT_FILTERS): Promis
     filters,
     catalog: await catalog,
     error: nothingMatches ? "No chats match your search or filters" : undefined,
+    canStart: startAbilities(me),
   };
 }
 
@@ -121,6 +152,10 @@ export interface ChatScreen extends Inbox {
   settings: MessagingSettings | null;
   /** What this person may do in a chat (roles from /auth/me, plus the provider's settings). */
   can: { attach: boolean; call: boolean };
+  /** Header line, intro, and a group's members (lib/messaging/chat-details). */
+  details: ChatDetails;
+  /** Announcement channels: card details by messageId. */
+  announcements?: Record<string, AnnouncementInfo>;
 }
 
 /** Once per request (the page and its metadata both ask). */
@@ -140,9 +175,16 @@ export const loadChat = cache(async function loadChat(
     if (error instanceof ApiError && (error.status === 404 || error.status === 400)) notFound();
     throw error;
   }
-  const settings = await getSettings().catch(() => null);
   const senders = page.items.map((m) => m.senderId ?? "").filter((id) => id && !inbox.names[id]);
-  const names = { ...inbox.names, ...(await lookupNames(senders)) };
+  const [settings, looked] = await Promise.all([
+    getSettings().catch(() => null),
+    lookupNames(senders),
+  ]);
+  const names = { ...inbox.names, ...looked };
+  const [details, announcements] = await Promise.all([
+    loadChatDetails(conversation, inbox.me.id, names, inbox.canStart.manage),
+    conversation.type === "announcement" ? loadAnnouncementCards() : undefined,
+  ]);
   return {
     ...inbox,
     names,
@@ -156,5 +198,7 @@ export const loadChat = cache(async function loadChat(
         canPersonally(inbox.me.permissions, PERMISSIONS.sendAttachments),
       call: canPersonally(inbox.me.permissions, PERMISSIONS.startCalls),
     },
+    details,
+    announcements,
   };
 });

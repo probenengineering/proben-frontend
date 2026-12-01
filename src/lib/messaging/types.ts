@@ -23,6 +23,8 @@ export interface ApiMessage {
   seq: number | null;
   senderId: string | null;
   kind: "user" | "system";
+  /** System events, e.g. { type: "group_created", name, actorId } (other types undocumented). */
+  system?: { type?: string; name?: string; actorId?: string; staffIds?: string[] } | null;
   body: string | null;
   status: "pending_scan" | "sent" | "blocked";
   attachments?: ApiAttachment[];
@@ -45,6 +47,14 @@ export interface ApiConversation {
   id: string;
   type: ConversationType;
   name: string | null;
+  /** Groups: what the group is for (set when it's created). */
+  description?: string | null;
+  /** Your role here: owners can add members (POST /groups/{id}/members). */
+  role?: "owner" | "member";
+  /** Groups linked to a home ("Link to a group home"). */
+  homeId?: string | null;
+  /** false: only admins can post (members read and react). */
+  repliesEnabled?: boolean;
   participants: string[];
   memberCount: number;
   lastSeq: number;

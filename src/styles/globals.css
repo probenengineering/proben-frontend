@@ -94,6 +94,13 @@
   --color-line: #d9d9d9; /* message box border, profile photo fallback */
   --color-hairline: #f1f1f1; /* chat filter menu border */
   --color-icon: #292d32; /* colour inside Figma's vuesax icons; switch ON track */
+  /* Create a group dialog (Figma 137:36912, 137:37250, 137:37589). Raw hex in Figma; agreed as tokens. */
+  --color-ink: #0f1a29; /* dialog title, labels, field text, member names */
+  --color-green-cta: #85c440; /* "Next: add members", "Create group", "Add group photo" */
+  --color-green-wash: rgb(133 196 64 / 0.08); /* admin note, picked member row */
+  --color-field-error: #d93333; /* empty group name: 1.5px border + message */
+  --color-checkbox-line: #bfbfbf; /* unticked member checkbox border */
+  --color-group-avatar: #ffe0bf; /* plain group circle: chat header 40px, group info 72px (137:38256) */
 
   /* Warning (Amber) */
   --color-warning: #f59e0b;
@@ -564,6 +571,32 @@
   font-family: var(--font-family-inter);
   font-size: 0.625rem; /* 10px, date badge weekday */
   line-height: 0.75rem; /* 12px */
+}
+/* Create a group dialog (Figma 137:36912…): Inter at "normal" line height (≈1.21). */
+@utility type-ui-16-19 {
+  font-family: var(--font-family-inter);
+  font-size: 1rem; /* 16px, dialog title */
+  line-height: 1.1875rem; /* 19px */
+}
+@utility type-ui-14-17 {
+  font-family: var(--font-family-inter);
+  font-size: 0.875rem; /* 14px, field text, member name, buttons */
+  line-height: 1.0625rem; /* 17px */
+}
+@utility type-ui-13-16 {
+  font-family: var(--font-family-inter);
+  font-size: 0.8125rem; /* 13px, step line, field label, chip name */
+  line-height: 1rem; /* 16px */
+}
+@utility type-ui-12-15 {
+  font-family: var(--font-family-inter);
+  font-size: 0.75rem; /* 12px, hints, member role · home, error */
+  line-height: 0.9375rem; /* 15px */
+}
+@utility type-ui-11-13 {
+  font-family: var(--font-family-inter);
+  font-size: 0.6875rem; /* 11px, chip ✕ */
+  line-height: 0.8125rem; /* 13px */
 }
 
 @layer base {

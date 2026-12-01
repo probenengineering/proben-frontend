@@ -16,12 +16,14 @@ export function useStartChat() {
   const [pending, startTransition] = useTransition();
   const [target, setTarget] = useState<string | null>(null);
 
-  const startChat = (staffId: string) => {
+  /** `onStarted` runs once the chat exists, just before going to it (e.g. to close a dialog). */
+  const startChat = (staffId: string, onStarted?: () => void) => {
     if (pending) return;
     setTarget(staffId);
     startTransition(async () => {
       const result = await startDirectChat(staffId);
       if (!result.ok) return void showToast("error", result.error);
+      onStarted?.();
       router.push(`/messages/${encodeURIComponent(result.data.id)}`);
     });
   };
