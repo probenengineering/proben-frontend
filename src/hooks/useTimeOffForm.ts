@@ -31,6 +31,9 @@ export interface TimeOffFormSetup {
 
 type Field = "leaveType" | "start" | "end";
 
+/** A whole "2027-01-11"; anything else (e.g. a 5-digit year while typing) counts as no date. */
+const asDay = (value: string) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "");
+
 export function useTimeOffForm({ requests, today, leaveTypes, preset }: TimeOffFormSetup) {
   const [leaveType, setLeaveType] = useState<string[]>(preset?.leaveType ? [preset.leaveType] : []);
   const [start, setStart] = useState("");
@@ -97,9 +100,9 @@ export function useTimeOffForm({ requests, today, leaveTypes, preset }: TimeOffF
     leaveType,
     setLeaveType,
     start,
-    setStart,
+    setStart: (value: string) => setStart(asDay(value)),
     end,
-    setEnd,
+    setEnd: (value: string) => setEnd(asDay(value)),
     reason,
     setReason,
     files,
