@@ -30,6 +30,7 @@ and removed from this list:
 | P2       | M4  | Group photo                              | "Add group photo" in Create a group            |
 | P2       | M5  | Conversation id in `POST /announcements` | Nothing (the app makes an extra call today)    |
 | P2       | M6  | Announcement title on chat messages      | Cards for announcements older than the last 50 |
+| P2       | M7  | Staff photos and online status           | Photos and online dots on chat avatars         |
 
 ---
 
@@ -93,6 +94,14 @@ Messages in an announcement channel carry the body but not the title or the anno
 app matches them to `GET /announcements/sent` and `GET /announcements` (50 each) to show the card,
 so older announcements show as plain messages. Please add `announcementId` and `title` (and the
 acknowledgement counts for the sender) to messages in announcement channels.
+
+### M7. Staff photos and online status (P2)
+
+Chat avatars in the inbox, the conversation header and the dashboard's Messages dock (Figma
+143:48316) show a profile photo and a green (online) or grey (offline) dot. The staff lookup the
+app uses for names returns no photo URL, and there's no presence endpoint, so the app shows
+initials on a colour and no dot. Please add a photo URL (`avatarUrl`) to the staff lookup and a way
+to read who's online (e.g. `GET /presence?staffIds=…` plus a realtime event when it changes).
 
 ## Later
 

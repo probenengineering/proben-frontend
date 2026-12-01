@@ -65,6 +65,7 @@ export { MyTaskList } from "./MyTaskList";
 export { MyTaskCalendar } from "./MyTaskCalendar";
 export { CurrentUserBadge } from "./CurrentUserBadge";
 export { RecentChatsDock } from "./RecentChatsDock";
+export { MessagesDock, type MessagesDockProps } from "./MessagesDock";
 export { InboxSearch, type InboxSearchProps } from "./InboxSearch";
 export { MuteToggle, type MuteToggleProps } from "./MuteToggle";
 export { HomesTable, type HomesTableProps } from "./HomesTable";

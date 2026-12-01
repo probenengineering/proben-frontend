@@ -60,7 +60,7 @@ export { InfoLine, type InfoLineProps } from "./InfoLine";
 export { QuickActionItem, type QuickActionItemProps } from "./QuickActionItem";
 export { TaskItem, type TaskItemProps } from "./TaskItem";
 export { AddressLine, type AddressLineProps } from "./AddressLine";
-export { MessagesDock, type MessagesDockProps } from "./MessagesDock";
+export { DockChatRow, type DockChatRowProps } from "./DockChatRow";
 export { PageHeading, type PageHeadingProps } from "./PageHeading";
 export {
   HOME_VIEWS,

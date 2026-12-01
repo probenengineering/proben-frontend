@@ -1,12 +1,17 @@
-import { MessagesDock } from "@/components/molecules";
-import { loadRecentContacts } from "@/lib/messaging/recent";
+import { loadRecentChats } from "@/lib/messaging/recent";
 
-// The dashboard's "Messages" pill with the avatars of the last three people you messaged
-// (initials, as the API has no photos yet). Loaded with the page, so the avatars don't pop in;
-// signed out or on a load failure, the pill shows without avatars.
+import { MessagesDock } from "./MessagesDock";
+
+// The dashboard's Messages dock: the pill shows the avatars of the last three people you messaged
+// (initials, as the API has no photos yet); opened, it lists your four latest chats. Loaded with
+// the page, so nothing pops in; signed out or on a load failure, the pill shows without avatars
+// and links to /messages.
 export async function RecentChatsDock() {
-  const people = await loadRecentContacts(3);
+  const { people, chats } = await loadRecentChats(3, 4);
   return (
-    <MessagesDock avatars={people.map((person) => ({ ...person.avatar, alt: person.name }))} />
+    <MessagesDock
+      avatars={people.map((person) => ({ ...person.avatar, alt: person.name }))}
+      chats={chats}
+    />
   );
 }
