@@ -23,8 +23,19 @@ export interface ApiMessage {
   seq: number | null;
   senderId: string | null;
   kind: "user" | "system";
-  /** System events, e.g. { type: "group_created", name, actorId } (other types undocumented). */
-  system?: { type?: string; name?: string; actorId?: string; staffIds?: string[] } | null;
+  /**
+   * System events: group_created / group_renamed / renamed (name), members_added / member_added,
+   * members_removed / member_removed, owner_added / owner_removed (staffIds), member_left,
+   * archived, call. `actorId` is who did it.
+   */
+  system?: { type?: string; name?: string; actorId?: string | null; staffIds?: string[] } | null;
+  /** Announcement channels: which announcement this message is, its title and ack details. */
+  announcementId?: string;
+  title?: string | null;
+  requiresAck?: boolean;
+  /** The sender's counts ("0 of 23 acknowledged"). */
+  acknowledgement?: { recipients?: number; acknowledged?: number } | null;
+  myReceipt?: { acknowledgedAt?: string | null } | null;
   body: string | null;
   status: "pending_scan" | "sent" | "blocked";
   attachments?: ApiAttachment[];
@@ -55,6 +66,8 @@ export interface ApiConversation {
   homeId?: string | null;
   /** false: only admins can post (members read and react). */
   repliesEnabled?: boolean;
+  /** Group photo: an authenticated files path ("/api/files/<id>/content"), or null. */
+  avatarUrl?: string | null;
   participants: string[];
   memberCount: number;
   lastSeq: number;
@@ -113,6 +126,8 @@ export interface MessagingSettings {
   readReceipts: "all" | "priority_only" | "off";
   maxMessageLength: number;
   attachmentsEnabled: boolean;
+  /** Provider switch: when false, POST /announcements is refused. */
+  announcementsEnabled?: boolean;
 }
 
 /** Staff names by ID, for labelling messages and chats. */

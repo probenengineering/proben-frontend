@@ -6,8 +6,9 @@ import type { PhotoUploadStatus } from "@/components/molecules/PhotoUpload";
 import { fileStatusAction } from "@/lib/staff-api/actions";
 import { showToast } from "@/lib/toast";
 
-// The Add staff photo (handover "Photo flow"): upload it as a staff_avatar through our /api/files
-// route, then poll its scan until it's "clean"; only then can its id go on the new staff record.
+// A photo for a new staff record (Add staff, handover "Photo flow") or a new group (Create a group):
+// upload it through our /api/files route with its purpose (staff_avatar / group_avatar), then poll
+// its scan until it's "clean"; only then can its id go on the record.
 // "infected" → blocked; "scan_error" / "deleted" / no answer → failed. Picking another photo
 // abandons the earlier one.
 
@@ -16,7 +17,7 @@ const MAX_POLLS = 40;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export function useStaffPhoto() {
+export function usePhotoUpload(purpose: "staff_avatar" | "group_avatar") {
   const [status, setStatus] = useState<PhotoUploadStatus>("idle");
   const [fileId, setFileId] = useState<string>();
   const latest = useRef(0);
@@ -35,7 +36,7 @@ export function useStaffPhoto() {
     const body = new FormData();
     body.set("file", file);
     body.set("clientUploadId", crypto.randomUUID());
-    body.set("purpose", "staff_avatar");
+    body.set("purpose", purpose);
     const res = await fetch("/api/files", { method: "POST", body }).catch(() => null);
     const data = res ? await res.json().catch(() => ({})) : {};
     if (!res?.ok || !data.id) {

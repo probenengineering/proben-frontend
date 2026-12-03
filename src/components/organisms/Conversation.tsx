@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 
-import { ConversationHeader, type ConversationHeaderProps } from "@/components/molecules";
+import {
+  ConversationHeader,
+  type ConversationHeaderProps,
+  EventPill,
+} from "@/components/molecules";
 
 import { ChatComposer } from "./ChatComposer";
 
@@ -23,6 +27,11 @@ export interface ConversationProps {
   canAttach?: boolean;
   /** Message box placeholder (groups: "Message <group>"). */
   placeholder?: string;
+  /**
+   * Replies are off and you can't post (members of an "Only admins can post" group, announcement
+   * recipients): this note shows where the message box was. No Figma frame; uses the event pill.
+   */
+  readOnlyNote?: string;
 }
 
 export function Conversation({
@@ -36,6 +45,7 @@ export function Conversation({
   children,
   canAttach = true,
   placeholder,
+  readOnlyNote,
 }: ConversationProps) {
   return (
     <section className="flex h-full w-full flex-col items-center pb-5">
@@ -49,9 +59,15 @@ export function Conversation({
         moreHref={profileHref}
       />
       <div className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto">{children}</div>
-      <div className="w-full px-5">
-        <ChatComposer canAttach={canAttach} placeholder={placeholder} />
-      </div>
+      {readOnlyNote ? (
+        <div className="flex w-full justify-center px-5 pt-3">
+          <EventPill>{readOnlyNote}</EventPill>
+        </div>
+      ) : (
+        <div className="w-full px-5">
+          <ChatComposer canAttach={canAttach} placeholder={placeholder} />
+        </div>
+      )}
     </section>
   );
 }

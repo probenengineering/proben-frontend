@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { Button, Icon } from "@/components/atoms";
-import { useStaffSearch } from "@/hooks/useCreateGroup";
+import { useStaffSearch } from "@/hooks/useStaffSearch";
 import { addGroupMembers, type StaffCandidate } from "@/lib/messaging/groups";
 import { showToast } from "@/lib/toast";
 

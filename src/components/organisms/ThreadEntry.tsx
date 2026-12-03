@@ -10,7 +10,6 @@ import {
   type MessageAction,
 } from "@/components/molecules";
 import type { ChatMessageData } from "@/lib/chat-types";
-import type { AnnouncementInfo } from "@/lib/messaging/announcement-cards";
 import { acknowledgeAnnouncement } from "@/lib/messaging/announcements";
 import { showToast } from "@/lib/toast";
 
@@ -19,8 +18,6 @@ import { showToast } from "@/lib/toast";
 // or a normal message.
 export interface ThreadEntryProps {
   message: ChatMessageData;
-  /** Announcement channels: this message's title and acknowledgement counts. */
-  announcement?: AnnouncementInfo;
   /** "Settings: everyone can post · Linked to Maryland Home". */
   settingsLine?: string;
   editing: boolean;
@@ -34,7 +31,6 @@ const centred = "flex justify-center px-6";
 
 export function ThreadEntry({
   message,
-  announcement,
   settingsLine,
   editing,
   onAction,
@@ -61,6 +57,7 @@ export function ThreadEntry({
     );
   }
 
+  const announcement = message.announcement;
   if (announcement) {
     const done = announcement.acknowledgedByMe || acked;
     const acknowledge = () =>

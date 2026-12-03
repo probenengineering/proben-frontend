@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { loadMessages, lookupStaffNames, markRead } from "@/lib/messaging/actions";
+import { eventStaffIds } from "@/lib/messaging/system-events";
 import type { ApiMessage, MessagePage, NameMap } from "@/lib/messaging/types";
 import { messageFrom, useRealtime } from "@/lib/realtime";
 
@@ -58,11 +59,10 @@ export function useConversationMessages(
     setMessages((current) => current.filter((m) => m.id !== id));
   }, []);
 
-  // Names for people not seen yet (e.g. someone new in a group).
+  // Names for people not seen yet (someone new in a group, or named by a system event).
   useEffect(() => {
-    const missing = [...new Set(messages.map((m) => m.senderId ?? ""))].filter(
-      (id) => id && !names[id],
-    );
+    const ids = messages.flatMap((m) => [m.senderId ?? "", ...eventStaffIds(m)]);
+    const missing = [...new Set(ids)].filter((id) => id && !names[id]);
     if (missing.length === 0) return;
     let cancelled = false;
     void lookupStaffNames(missing).then((found) => {

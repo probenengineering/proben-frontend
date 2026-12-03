@@ -18,7 +18,7 @@ import {
 } from "@/lib/staff-form";
 import { showToast } from "@/lib/toast";
 
-import { useStaffPhoto } from "./useStaffPhoto";
+import { usePhotoUpload } from "./usePhotoUpload";
 
 export interface CreatedStaff {
   id: string;
@@ -45,7 +45,7 @@ export interface InitialTaskState {
 // a failed first task is retried on its own, and closing the modal clears the form.
 export function useAddStaffForm(options: StaffFormOptions) {
   const router = useRouter();
-  const photo = useStaffPhoto();
+  const photo = usePhotoUpload("staff_avatar");
   const [values, setValues] = useState<StaffFormValues>(emptyStaffForm);
   const [submitted, setSubmitted] = useState(false);
   const [serverErrors, setServerErrors] = useState<StaffFormErrors>({});

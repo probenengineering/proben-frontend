@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/atoms";
-import { useStaffSearch } from "@/hooks/useCreateGroup";
+import { useStaffSearch } from "@/hooks/useStaffSearch";
 import { useStartChat } from "@/hooks/useStartChat";
 import type { StaffCandidate } from "@/lib/messaging/groups";
 

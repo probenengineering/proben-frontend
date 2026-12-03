@@ -8,6 +8,7 @@ import { getAccessToken } from "@/lib/auth/session";
 const MAX_BYTES = 10 * 1024 * 1024;
 const PURPOSES = new Set([
   "staff_avatar",
+  "group_avatar",
   "message_attachment",
   "time_off_attachment",
   "personal_document",
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
   // photos send "library".
   const source = String(form.get("source") ?? "");
   body.set("source", SOURCES.has(source) ? source : "document");
-  // What the file is for: a staff photo (JPG/PNG up to 5 MB), a task reference (Assign task), a
+  // What the file is for: a staff or group photo (JPG/PNG up to 5 MB), a task reference (Assign task), a
   // time-off supporting document, or a personal document (PDF/JPG/PNG up to 10 MB).
   // Left out, the files service applies its default (task answer uploads).
   const purpose = String(form.get("purpose") ?? "");

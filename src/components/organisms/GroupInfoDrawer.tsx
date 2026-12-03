@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { Button } from "@/components/atoms";
+import { Avatar, Button } from "@/components/atoms";
 import { GroupSettingsSummary } from "@/components/molecules";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui";
 import type { ChatMember } from "@/lib/messaging/chat-details";
@@ -23,6 +23,8 @@ import { GroupMemberList } from "./GroupMemberList";
 export interface GroupInfoDrawerProps {
   groupId: string;
   name: string;
+  /** The group photo (Create a group's "Add group photo"); a plain circle without one. */
+  photoSrc?: string;
   description?: string;
   members: ChatMember[];
   closeHref: string;
@@ -35,6 +37,7 @@ export interface GroupInfoDrawerProps {
 export function GroupInfoDrawer({
   groupId,
   name,
+  photoSrc,
   description,
   members,
   closeHref,
@@ -85,7 +88,11 @@ export function GroupInfoDrawer({
           </button>
         </div>
         <div className="flex flex-col items-center gap-1.5 text-center">
-          <span aria-hidden className="size-18 rounded-full bg-group-avatar" />
+          {photoSrc ? (
+            <Avatar src={photoSrc} ring={false} className="size-18" />
+          ) : (
+            <span aria-hidden className="size-18 rounded-full bg-group-avatar" />
+          )}
           <p className="type-ui-16-19 font-semibold text-ink">{name}</p>
           <SheetDescription className="type-ui-12-15 text-black-60">
             {description ?? ""}

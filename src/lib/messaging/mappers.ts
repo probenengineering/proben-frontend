@@ -6,10 +6,13 @@ import type {
   MessageDay,
 } from "@/lib/chat-types";
 
+import { photoFromAvatarUrl } from "@/lib/staff-api/mappers";
+
+import { eventText } from "./system-events";
 import type { ApiConversation, ApiMessage, NameMap } from "./types";
 
 // Turns messaging API data into what the chat components draw. Pure: used on the server
-// (chat list) and in the browser (thread). There are no profile photos yet, so avatars show initials.
+// (chat list) and in the browser (thread). People have no photos yet (initials); groups can.
 
 const COLORS = ["peach", "pink", "orange"] as const;
 const UNKNOWN = "Unknown";
@@ -42,38 +45,6 @@ function dayLabel(date: Date) {
   return date.toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
 }
 
-/** "A", "A and B", "A, B and C". */
-const listNames = (items: string[]) =>
-  items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-
-/**
- * A system event as a line (Figma 137:38265). Only `group_created` is documented ({ name,
- * actorId }); the others are read the same way if the backend sends them. Unknown ones are hidden.
- */
-function eventText(message: ApiMessage, names: NameMap): string | null {
-  const event = message.system;
-  if (!event?.type) return null;
-  const actor = nameOf(names, event.actorId ?? message.senderId);
-  const people = listNames((event.staffIds ?? []).map((id) => nameOf(names, id)));
-  switch (event.type) {
-    case "group_created":
-      return event.name
-        ? `${actor} created the group “${event.name}”`
-        : `${actor} created the group`;
-    case "members_added":
-    case "member_added":
-      return people ? `${actor} added ${people}` : null;
-    case "members_removed":
-    case "member_removed":
-      return people ? `${actor} removed ${people}` : null;
-    case "member_left":
-      return `${actor} left the group`;
-    case "group_renamed":
-      return event.name ? `${actor} renamed the group “${event.name}”` : null;
-    default:
-      return null;
-  }
-}
 // Figma shows times like "0:58" and "12:58".
 const timeLabel = (date: Date) =>
   `${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`;
@@ -136,8 +107,25 @@ export function toChatMessage(message: ApiMessage, context: MessageContext): Cha
     })),
     replyTo: message.replyToMessageId ? quoteOf(message.replyToMessageId, context) : undefined,
     mine: !!meId && message.senderId === meId,
+    announcement: announcementOf(message),
   };
 }
+
+/** Messages in an announcement channel carry the card's title and acknowledgement details. */
+function announcementOf(message: ApiMessage): ChatMessageData["announcement"] {
+  if (!message.announcementId || !message.title) return undefined;
+  return {
+    title: message.title,
+    requiresAck: !!message.requiresAck,
+    acknowledged: message.acknowledgement?.acknowledged,
+    recipients: message.acknowledgement?.recipients,
+    acknowledgedByMe: !!message.myReceipt?.acknowledgedAt,
+  };
+}
+
+/** A group's photo through our files proxy (it adds the session token), if it has one. */
+export const groupPhoto = (conversation: Pick<ApiConversation, "avatarUrl">) =>
+  photoFromAvatarUrl(conversation.avatarUrl);
 
 /**
  * Messages (in seq order) under a day pill per day. System events show as grey lines; deleted,
@@ -147,7 +135,8 @@ export function groupByDay(messages: ApiMessage[], context: MessageContext): Mes
   const days: MessageDay[] = [];
   for (const message of messages) {
     if (message.retracted || message.status === "blocked") continue;
-    const event = message.kind === "system" ? eventText(message, context.names) : undefined;
+    const event =
+      message.kind === "system" ? eventText(message, (id) => nameOf(context.names, id)) : undefined;
     if (event === null) continue;
     const label = dayLabel(sentDate(message));
     const chat = event
@@ -204,6 +193,7 @@ export function toChatPreview(
   const others = conversation.participants.filter((id) => id !== meId);
   const isGroup = conversation.type !== "direct";
   const second = others[1];
+  const photo = isGroup ? groupPhoto(conversation) : undefined;
   return {
     id: conversation.id,
     name,
@@ -215,12 +205,14 @@ export function toChatPreview(
       : "No messages yet",
     time: relativeTime(conversation.lastMessageAt ?? conversation.updatedAt),
     unread: conversation.unreadCount || undefined,
-    avatar: isGroup
-      ? [
-          avatarFor(others[0], nameOf(names, others[0])),
-          avatarFor(second ?? conversation.id, second ? nameOf(names, second) : name),
-        ]
-      : avatarFor(others[0], name),
+    avatar: photo
+      ? { src: photo }
+      : isGroup
+        ? [
+            avatarFor(others[0], nameOf(names, others[0])),
+            avatarFor(second ?? conversation.id, second ? nameOf(names, second) : name),
+          ]
+        : avatarFor(others[0], name),
     href: `/messages/${conversation.id}`,
   };
 }

@@ -4,11 +4,12 @@ import type { ReactNode } from "react";
 
 import { FormTextAreaField, FormTextField } from "@/components/molecules";
 
-// Create a group, step 1 (Figma 137:36912; empty name 137:37250): Group name * and Description
-// (dialog-tone fields, 20px apart), then the admin note (green-wash, 12px radius and padding,
-// 12/15 ink). Figma's "Add group photo" row is left out: groups can't have a photo yet (no field
-// on POST /groups).
+// Create a group, step 1 (Figma 137:36912; empty name 137:37250; managers 137:38905): the "Add
+// group photo" row, Group name * and Description (dialog-tone fields), 20px apart, then the admin
+// note (green-wash, 12px radius and padding, 12/15 ink) or the managers' settings panel.
 export interface CreateGroupDetailsStepProps {
+  /** The "Add group photo" row (PhotoUpload, group look). */
+  photo?: ReactNode;
   name: string;
   onNameChange: (value: string) => void;
   /** Called when the name field loses focus (shows the empty-name error). */
@@ -21,6 +22,7 @@ export interface CreateGroupDetailsStepProps {
 }
 
 export function CreateGroupDetailsStep({
+  photo,
   name,
   onNameChange,
   onNameBlur,
@@ -31,6 +33,7 @@ export function CreateGroupDetailsStep({
 }: CreateGroupDetailsStepProps) {
   return (
     <>
+      {photo}
       <FormTextField
         tone="dialog"
         label="Group name"

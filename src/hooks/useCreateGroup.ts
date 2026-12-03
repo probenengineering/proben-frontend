@@ -1,25 +1,27 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import {
   createGroup,
   type GroupManagerSetup,
-  searchStaff,
   type StaffCandidate,
   type StaffFilter,
 } from "@/lib/messaging/groups";
 import { showToast } from "@/lib/toast";
 
-const SEARCH_DELAY_MS = 250;
+import { usePhotoUpload } from "./usePhotoUpload";
+import { useStaffSearch } from "./useStaffSearch";
+
 const ALL = "all";
 const MANAGERS = "managers";
 
 /**
- * "Create a group" (Figma 137:36912 → 137:37589; managers 137:38905 → 137:39602): step 1 name +
- * description (+ managers' "Link to a group home", on by default), step 2 members (+ managers'
- * chips: All staff, their homes, Managers). Staff search runs as you type (results stay on screen
+ * "Create a group" (Figma 137:36912 → 137:37589; managers 137:38905 → 137:39602): step 1 photo,
+ * name and description (+ managers' "Only admins can post", off, and "Link to a group home", on),
+ * step 2 members (+ managers' chips: All staff, their homes, Managers). The photo uploads and is
+ * scanned as soon as it's picked; Create waits for it. Staff search runs as you type (results stay on screen
  * while the next ones load). Creating opens the new group; the dialog stays, busy, until it does.
  */
 export function useCreateGroup(
@@ -33,6 +35,8 @@ export function useCreateGroup(
   const [description, setDescription] = useState("");
   const [nameTouched, setNameTouched] = useState(false);
   const [linkHome, setLinkHome] = useState(true);
+  const [adminsOnly, setAdminsOnly] = useState(false);
+  const photo = usePhotoUpload("group_avatar");
   const [chip, setChip] = useState(ALL);
   const [picked, setPicked] = useState<StaffCandidate[]>([]);
   const [creating, startCreating] = useTransition();
@@ -52,12 +56,15 @@ export function useCreateGroup(
 
   const create = () => {
     if (nameMissing || picked.length === 0 || creating) return;
+    if (photo.busy) return void showToast("error", "Wait for the photo to finish uploading.");
     startCreating(async () => {
       const result = await createGroup({
         name,
         description,
         memberIds: picked.map((p) => p.id),
         homeId,
+        repliesEnabled: manager ? !adminsOnly : undefined,
+        avatarFileId: photo.fileId,
       });
       if (!result.ok) return void showToast("error", result.error);
       router.push(`/messages/${encodeURIComponent(result.data.id)}`);
@@ -95,6 +102,9 @@ export function useCreateGroup(
     nameMissing,
     linkHome,
     setLinkHome,
+    adminsOnly,
+    setAdminsOnly,
+    photo,
     chips,
     picked,
     toggle,
@@ -102,35 +112,4 @@ export function useCreateGroup(
     create,
     creating,
   };
-}
-
-/** Directory search for the member pickers (Create a group, New chat, Add members). */
-export function useStaffSearch(active: boolean, filter: StaffFilter = {}) {
-  const [query, setQueryState] = useState("");
-  const [results, setResults] = useState<StaffCandidate[] | null>(null);
-  // True until the first answer, and again from each change until its answer lands.
-  const [loading, setLoading] = useState(true);
-  const setQuery = (value: string) => {
-    setQueryState(value);
-    setLoading(true);
-  };
-  const key = JSON.stringify(filter);
-
-  useEffect(() => {
-    if (!active) return;
-    let stale = false;
-    const timer = setTimeout(async () => {
-      const result = await searchStaff(query, JSON.parse(key) as StaffFilter);
-      if (stale) return;
-      setLoading(false);
-      if (result.ok) setResults(result.data);
-      else showToast("error", result.error);
-    }, SEARCH_DELAY_MS);
-    return () => {
-      stale = true;
-      clearTimeout(timer);
-    };
-  }, [active, query, key]);
-
-  return { query, setQuery, results, loading, markLoading: () => setLoading(true) };
 }

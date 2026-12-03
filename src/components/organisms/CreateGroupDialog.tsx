@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/atoms";
-import { GroupSettingsPanel } from "@/components/molecules";
+import { GroupSettingsPanel, PhotoUpload } from "@/components/molecules";
 import { useCreateGroup } from "@/hooks/useCreateGroup";
 import type { GroupManagerSetup } from "@/lib/messaging/groups";
 import { cn } from "@/lib/utils";
@@ -13,9 +13,10 @@ import { StepDialog } from "./StepDialog";
 // "Create a group" (Figma 137:36598 details, 137:36936 empty name, 137:37275 members, 137:37613 no
 // matches): step 1 name + description → "Next: add members" (45% while the name is empty); step 2
 // picks members → "Create group (n)", which opens the new group. Cancel / Back on the left.
-// Managers (137:38591 → 137:39635): "Group details and settings", the settings panel ("Link to a
-// group home" only: "Only admins can post" waits for the backend), staff filter chips, and the
-// Staff management hint when nobody matches.
+// Managers (137:38591 → 137:39635): "Group details and settings", the settings panel ("Only admins
+// can post", and "Link to a group home" when they have a home), staff filter chips, and the Staff
+// management hint when nobody matches. Everyone gets "Add group photo" (137:38909). A linked home
+// doesn't add its staff (backend M3); the hint is the backend's suggested wording.
 export interface CreateGroupDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -83,6 +84,13 @@ export function CreateGroupDialog({ open, onOpenChange, manager = null }: Create
       >
         {details ? (
           <CreateGroupDetailsStep
+            photo={
+              <PhotoUpload
+                variant="group"
+                status={g.photo.status}
+                onChange={(file) => void g.photo.pick(file)}
+              />
+            }
             name={g.name}
             onNameChange={g.setName}
             onNameBlur={g.touchName}
@@ -90,16 +98,27 @@ export function CreateGroupDialog({ open, onOpenChange, manager = null }: Create
             description={g.description}
             onDescriptionChange={g.setDescription}
             settings={
-              home ? (
+              manager ? (
                 <GroupSettingsPanel
                   settings={[
                     {
-                      id: "home",
-                      label: "Link to a group home",
-                      hint: `Auto-add staff assigned to ${home.name}.`,
-                      checked: g.linkHome,
-                      onCheckedChange: g.setLinkHome,
+                      id: "admins",
+                      label: "Only admins can post",
+                      hint: "Members can read and react but not reply.",
+                      checked: g.adminsOnly,
+                      onCheckedChange: g.setAdminsOnly,
                     },
+                    ...(home
+                      ? [
+                          {
+                            id: "home",
+                            label: "Link to a group home",
+                            hint: `Link this group to ${home.name}. People who leave that home can be removed from the group.`,
+                            checked: g.linkHome,
+                            onCheckedChange: g.setLinkHome,
+                          },
+                        ]
+                      : []),
                   ]}
                 />
               ) : undefined

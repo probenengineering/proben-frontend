@@ -25,9 +25,9 @@ import {
   orderChats,
   toApiQuery,
 } from "./filters";
-import { type AnnouncementInfo, loadAnnouncementCards } from "./announcement-cards";
 import { type ChatDetails, loadChatDetails } from "./chat-details";
 import { avatarFor, conversationTitle, type InboxSections, toInboxSections } from "./mappers";
+import { eventStaffIds } from "./system-events";
 import type {
   ApiConversation,
   FilterCatalog,
@@ -63,7 +63,10 @@ export interface Inbox extends InboxSections {
     chat: boolean;
     group: boolean;
     manage: boolean;
-    /** messaging.announcements.send: New announcement; `announceAll` = provider-wide ("All staff"). */
+    /**
+     * messaging.announcements.send and the provider has announcements on (GET /settings
+     * announcementsEnabled): New announcement. `announceAll` = provider-wide ("All staff").
+     */
     announce: boolean;
     announceAll: boolean;
   };
@@ -71,13 +74,18 @@ export interface Inbox extends InboxSections {
 
 const EMPTY: InboxSections = { sections: [], groupSections: [], announcementSections: [] };
 
-const startAbilities = (me: CurrentUser) => ({
-  chat: canPersonally(me.permissions, PERMISSIONS.messagingUse),
-  group: canPersonally(me.permissions, PERMISSIONS.createGroups),
-  manage: canPersonally(me.permissions, PERMISSIONS.manageGroups),
-  announce: canPersonally(me.permissions, PERMISSIONS.postAnnouncements),
-  announceAll: can(me.permissions, PERMISSIONS.postAnnouncements),
-});
+// Announcements switched off for the provider: posting fails ("Announcements are not enabled for
+// your organisation"), so New announcement is hidden. Unknown settings leave it to the permission.
+const startAbilities = (me: CurrentUser, settings: MessagingSettings | null) => {
+  const announcements = settings?.announcementsEnabled !== false;
+  return {
+    chat: canPersonally(me.permissions, PERMISSIONS.messagingUse),
+    group: canPersonally(me.permissions, PERMISSIONS.createGroups),
+    manage: canPersonally(me.permissions, PERMISSIONS.manageGroups),
+    announce: announcements && canPersonally(me.permissions, PERMISSIONS.postAnnouncements),
+    announceAll: announcements && can(me.permissions, PERMISSIONS.postAnnouncements),
+  };
+};
 
 async function requireUser() {
   const me = await getCurrentUser();
@@ -91,6 +99,7 @@ export async function loadInbox(filters: InboxFilters = DEFAULT_FILTERS): Promis
   let shown: ApiConversation[];
   // Without directory permission there's no catalog; the team/home/role lists say so.
   const catalog = getFilterCatalog().catch(() => null);
+  const settings = getSettings().catch(() => null);
   try {
     // Every chat (for "Forward to"), plus the filtered ones when filters are on. The API filters;
     // the order is set here.
@@ -109,7 +118,7 @@ export async function loadInbox(filters: InboxFilters = DEFAULT_FILTERS): Promis
       names: {},
       filters,
       catalog: await catalog,
-      canStart: startAbilities(me),
+      canStart: startAbilities(me, await settings),
     };
     return { ...base, error: errorMessage(error) };
   }
@@ -141,7 +150,7 @@ export async function loadInbox(filters: InboxFilters = DEFAULT_FILTERS): Promis
     filters,
     catalog: await catalog,
     error: nothingMatches ? "No chats match your search or filters" : undefined,
-    canStart: startAbilities(me),
+    canStart: startAbilities(me, await settings),
   };
 }
 
@@ -154,8 +163,6 @@ export interface ChatScreen extends Inbox {
   can: { attach: boolean; call: boolean };
   /** Header line, intro, and a group's members (lib/messaging/chat-details). */
   details: ChatDetails;
-  /** Announcement channels: card details by messageId. */
-  announcements?: Record<string, AnnouncementInfo>;
 }
 
 /** Once per request (the page and its metadata both ask). */
@@ -175,16 +182,16 @@ export const loadChat = cache(async function loadChat(
     if (error instanceof ApiError && (error.status === 404 || error.status === 400)) notFound();
     throw error;
   }
-  const senders = page.items.map((m) => m.senderId ?? "").filter((id) => id && !inbox.names[id]);
+  // Senders, plus the people system events name ("Alison added John and Tunde").
+  const senders = [
+    ...new Set(page.items.flatMap((m) => [m.senderId ?? "", ...eventStaffIds(m)])),
+  ].filter((id) => id && !inbox.names[id]);
   const [settings, looked] = await Promise.all([
     getSettings().catch(() => null),
     lookupNames(senders),
   ]);
   const names = { ...inbox.names, ...looked };
-  const [details, announcements] = await Promise.all([
-    loadChatDetails(conversation, inbox.me.id, names, inbox.canStart.manage),
-    conversation.type === "announcement" ? loadAnnouncementCards() : undefined,
-  ]);
+  const details = await loadChatDetails(conversation, inbox.me.id, names, inbox.canStart.manage);
   return {
     ...inbox,
     names,
@@ -199,6 +206,5 @@ export const loadChat = cache(async function loadChat(
       call: canPersonally(inbox.me.permissions, PERMISSIONS.startCalls),
     },
     details,
-    announcements,
   };
 });

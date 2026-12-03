@@ -58,13 +58,13 @@ export interface PublishInput {
   clientMessageId: string;
 }
 
-/** POST /announcements, then the channel it landed in (GET /messages/{messageId}). */
+/** POST /announcements: resolves to the channel it landed in and how many people it reached. */
 export async function publishAnnouncement(
   input: PublishInput,
 ): Promise<ActionResult<{ conversationId: string | null; recipients: number }>> {
   try {
     const posted = await messaging<{
-      messageId: string;
+      conversationId?: string;
       reach?: { recipients?: number };
       acknowledgement?: { recipients?: number } | null;
     }>("/announcements", {
@@ -78,13 +78,10 @@ export async function publishAnnouncement(
         clientMessageId: String(input.clientMessageId),
       },
     });
-    const message = await messaging<{ conversationId?: string }>(
-      `/messages/${encodeURIComponent(posted.messageId)}`,
-    ).catch(() => null);
     return {
       ok: true,
       data: {
-        conversationId: message?.conversationId ?? null,
+        conversationId: posted.conversationId ?? null,
         recipients: posted.reach?.recipients ?? posted.acknowledgement?.recipients ?? 0,
       },
     };

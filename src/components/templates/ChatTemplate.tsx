@@ -10,7 +10,7 @@ import {
 } from "@/components/organisms";
 import { ChatProvider } from "@/lib/chat-store";
 import type { ChatScreen } from "@/lib/messaging/inbox";
-import { avatarFor } from "@/lib/messaging/mappers";
+import { avatarFor, groupPhoto } from "@/lib/messaging/mappers";
 
 import { InboxTemplate } from "./InboxTemplate";
 
@@ -30,6 +30,14 @@ export function ChatTemplate({ screen, aside, groupInfo }: ChatTemplateProps) {
   const href = `/messages/${conversation.id}`;
   const group = conversation.type === "group";
   const other = conversation.participants.find((id) => id !== me.id);
+  const photo = group ? groupPhoto(conversation) : undefined;
+  // Replies off (M2): only owners post; members read and react (a post would get REPLIES_DISABLED).
+  const readOnly = conversation.repliesEnabled === false && conversation.role !== "owner";
+  const readOnlyNote = !readOnly
+    ? undefined
+    : group
+      ? "Only group admins can post in this group"
+      : "Replies are turned off for this announcement";
   // Figma 137:40300: "Settings: everyone can post · Linked to Maryland Home" (managers' settings).
   const s = details.settings;
   const settingsLine =
@@ -65,6 +73,7 @@ export function ChatTemplate({ screen, aside, groupInfo }: ChatTemplateProps) {
         detail={
           <Conversation
             name={title}
+            avatarSrc={photo}
             avatar={avatarFor(conversation.type === "direct" ? other : conversation.id, title)}
             group={group}
             subtitle={details.subtitle}
@@ -79,12 +88,9 @@ export function ChatTemplate({ screen, aside, groupInfo }: ChatTemplateProps) {
             profileHref={`${href}/profile`}
             canAttach={screen.can.attach}
             placeholder={group ? `Message ${title}` : undefined}
+            readOnlyNote={readOnlyNote}
           >
-            <MessageThread
-              intro={details.intro}
-              settingsLine={settingsLine}
-              announcements={screen.announcements}
-            />
+            <MessageThread intro={details.intro} settingsLine={settingsLine} />
           </Conversation>
         }
         aside={aside}
@@ -93,6 +99,7 @@ export function ChatTemplate({ screen, aside, groupInfo }: ChatTemplateProps) {
         <GroupInfoDrawer
           groupId={conversation.id}
           name={title}
+          photoSrc={photo}
           description={details.description}
           members={details.members}
           closeHref={href}

@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { ChatIntro, EventPill, type MessageAction } from "@/components/molecules";
 import { useChat } from "@/lib/chat-store";
 import type { ChatMessageData } from "@/lib/chat-types";
-import type { AnnouncementInfo } from "@/lib/messaging/announcement-cards";
 import { copyText } from "@/lib/clipboard";
 import { showToast } from "@/lib/toast";
 
@@ -22,11 +21,9 @@ export interface MessageThreadProps {
   intro?: { title: string; text: string };
   /** Groups with manager settings: the pill under "created the group" (137:40300). */
   settingsLine?: string;
-  /** Announcement channels: card details by message id (137:43625). */
-  announcements?: Record<string, AnnouncementInfo>;
 }
 
-export function MessageThread({ intro, settingsLine, announcements }: MessageThreadProps) {
+export function MessageThread({ intro, settingsLine }: MessageThreadProps) {
   const { days, edit, remove, toggleReaction, setReplyTo, forward, targets, hasMore, loadOlder } =
     useChat();
   const [dialog, setDialog] = useState<{ action: MessageAction; message: ChatMessageData } | null>(
@@ -85,7 +82,6 @@ export function MessageThread({ intro, settingsLine, announcements }: MessageThr
               <ThreadEntry
                 key={message.id}
                 message={message}
-                announcement={announcements?.[message.id]}
                 settingsLine={settingsLine}
                 editing={editingId === message.id}
                 onAction={(action) => handle(action, message)}

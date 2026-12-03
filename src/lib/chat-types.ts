@@ -32,6 +32,19 @@ export interface ChatMessageData {
   event?: string;
   /** The system event's type, e.g. "group_created" (the group settings pill goes under it). */
   eventType?: string;
+  /** Announcement channels: draw this message as an announcement card (Figma 137:43625). */
+  announcement?: AnnouncementInfo;
+}
+
+/** What an announcement card shows (Figma 137:43305), from the message's announcement fields. */
+export interface AnnouncementInfo {
+  title: string;
+  requiresAck: boolean;
+  /** "0 of 23 acknowledged" (senders see the counts). */
+  acknowledged?: number;
+  recipients?: number;
+  /** You already tapped "Got it". */
+  acknowledgedByMe: boolean;
 }
 
 export interface MessageDay {

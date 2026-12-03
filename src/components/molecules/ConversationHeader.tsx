@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { Avatar, type AvatarProps, Icon } from "@/components/atoms";
 
 // Top bar of an open chat (Figma 137:38255 group, 137:41618 direct): 72px, black-10 bottom line,
-// 24px × 16px padding, 12px gaps. 40px avatar (a plain group-avatar circle for groups), the name
+// 24px × 16px padding, 12px gaps. 40px avatar (groups: their photo, else a plain group-avatar circle), the name
 // (Inter Semi Bold 15/18 ink) over a line (12/15 black-60: "4 members · You, John…" or "Nurse ·
 // Maryland Home"), an optional action ("Add members"), then "more". The avatar and name open
 // the same place as "more" (profile panel or group info). Phones: a back arrow first (not in
@@ -43,7 +43,7 @@ export function ConversationHeader({
         <Icon name="arrow-right" size={20} className="rotate-180" />
       </Link>
       <Link href={moreHref} aria-label={label} className="flex min-w-0 flex-1 items-center gap-3">
-        {group ? (
+        {group && !avatarSrc ? (
           <span aria-hidden className="size-10 shrink-0 rounded-full bg-group-avatar" />
         ) : (
           <Avatar src={avatarSrc} {...avatar} />

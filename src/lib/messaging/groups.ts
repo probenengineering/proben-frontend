@@ -133,6 +133,10 @@ export interface CreateGroupInput {
   memberIds: string[];
   /** "Link to a group home" (managers). */
   homeId?: string;
+  /** "Only admins can post" (managers): false means only owners can post. */
+  repliesEnabled?: boolean;
+  /** "Add group photo": a clean group_avatar upload. */
+  avatarFileId?: string;
 }
 
 /** POST /groups: you become the owner. Resolves to the new group's conversation id. */
@@ -145,6 +149,9 @@ export async function createGroup(input: CreateGroupInput): Promise<ActionResult
         description: description || undefined,
         memberIds: input.memberIds.map(String),
         homeId: input.homeId ? String(input.homeId) : undefined,
+        repliesEnabled:
+          typeof input.repliesEnabled === "boolean" ? input.repliesEnabled : undefined,
+        avatarFileId: input.avatarFileId ? String(input.avatarFileId) : undefined,
       },
     });
     return { ok: true, data: { id: group.id } };
