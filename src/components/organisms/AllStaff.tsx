@@ -33,6 +33,8 @@ export interface AllStaffProps {
   canAssignTasks?: boolean;
   /** messaging.use: Send message on other active people's rows; null/undefined without it. */
   messaging?: { meId: string } | null;
+  /** The signed-in person: their own row has no Deactivate or Assign role. */
+  meId?: string;
 }
 
 interface Pending {
@@ -45,6 +47,7 @@ function Loaded({
   canManage,
   canAssignTasks,
   messaging,
+  meId,
 }: AllStaffProps & { initial: StaffPageResult }) {
   const filters = useStaffFilters(initial);
   const router = useRouter();
@@ -112,6 +115,7 @@ function Loaded({
         canManage={canManage}
         canAssignTasks={canAssignTasks}
         messaging={messaging}
+        meId={meId}
         onAction={(action, person) => void onAction(action, person)}
       />
       {deactivating && (
@@ -128,7 +132,8 @@ function Loaded({
   );
 }
 
-export function AllStaff({ initial, error, canManage, canAssignTasks, messaging }: AllStaffProps) {
+export function AllStaff(props: AllStaffProps) {
+  const { initial, error, canManage } = props;
   return (
     <div className="flex min-h-full flex-1 flex-col gap-5 px-5">
       {!initial ? (
@@ -146,12 +151,7 @@ export function AllStaff({ initial, error, canManage, canAssignTasks, messaging 
       ) : initial.counts.all === 0 ? (
         <StaffEmpty action={canManage ? <AddStaffButton icon="user-add-empty-18" /> : null} />
       ) : (
-        <Loaded
-          initial={initial}
-          canManage={canManage}
-          canAssignTasks={canAssignTasks}
-          messaging={messaging}
-        />
+        <Loaded {...props} initial={initial} />
       )}
     </div>
   );

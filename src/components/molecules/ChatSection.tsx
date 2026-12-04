@@ -18,6 +18,13 @@ export interface ChatSectionProps {
 
 export function ChatSection({ title, collapsed = false, children }: ChatSectionProps) {
   const [open, setOpen] = useState(!collapsed);
+  // The list stays mounted between chats: an empty (collapsed) section that gains a chat, e.g.
+  // the first group just created, opens to show it.
+  const [wasCollapsed, setWasCollapsed] = useState(collapsed);
+  if (collapsed !== wasCollapsed) {
+    setWasCollapsed(collapsed);
+    setOpen(!collapsed);
+  }
   const listId = useId();
   return (
     <section className={cn("flex w-full flex-col px-6", open && "gap-5")}>

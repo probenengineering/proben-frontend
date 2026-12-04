@@ -15,18 +15,18 @@ export const metadata: Metadata = {
 };
 
 // Staff profile (Figma 103:18913; activity 103:19039; menu 103:19137; deactivate 103:19269) from
-// the live API. ?tab=activity opens the Activity tab; ?assign=homes opens the Assign homes drawer
+// the live API. ?tab=activity opens the Activity tab (read in the view); ?assign=homes opens the Assign homes drawer
 // (103:19679).
 export default async function StaffProfilePage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string | string[]; assign?: string | string[] }>;
+  searchParams: Promise<{ assign?: string | string[] }>;
 }) {
   // Not allowed here (e.g. a typed URL) → sent to Home; see lib/auth/access.ts.
   await requireAccess("viewStaff");
-  const [{ id }, { tab, assign }] = await Promise.all([params, searchParams]);
+  const [{ id }, { assign }] = await Promise.all([params, searchParams]);
   const result = await getStaffProfilePage(id);
   return (
     <TasksTemplate header={<DashboardHeader title="Staff profile" action={null} />}>
@@ -36,7 +36,6 @@ export default async function StaffProfilePage({
           profile={result.profile}
           homeOptions={result.homeOptions}
           can={result.can}
-          tab={tab === "activity" ? "activity" : "overview"}
           assignHomes={assign === "homes"}
         />
       ) : (

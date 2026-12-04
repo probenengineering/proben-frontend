@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
 
 import { Button, Icon } from "@/components/atoms";
@@ -35,7 +35,6 @@ export interface StaffProfileViewProps {
   /** The organisation's active homes, for Assign homes. */
   homeOptions: HomeOption[] | null;
   can: ProfileAbilities;
-  tab: "overview" | "activity";
   /** Open the Assign homes drawer on arrival (?assign=homes, e.g. from All staff). */
   assignHomes?: boolean;
 }
@@ -51,10 +50,13 @@ export function StaffProfileView({
   profile,
   homeOptions,
   can,
-  tab,
   assignHomes,
 }: StaffProfileViewProps) {
   const router = useRouter();
+  // The tab follows the browser URL (?tab=activity). Both tabs' data is already here, so a tab
+  // click only updates the URL (pushState) instead of waiting on a server render (QA PBA-58).
+  const tab = useSearchParams().get("tab") === "activity" ? "activity" : "overview";
+  const selectTab = (_id: string, href: string) => window.history.pushState(null, "", href);
   const { startChat } = useStartChat();
   const [confirming, setConfirming] = useState(false);
   const [drawer, setDrawer] = useState<{ remove?: string } | null>(
@@ -174,6 +176,7 @@ export function StaffProfileView({
                   status={staff.status}
                   canManage={can.manage}
                   canMessage={can.message}
+                  isSelf={can.self}
                   notInvited={!!staff.notInvited}
                   disabled={saving}
                   onAction={onMenu}
@@ -185,6 +188,7 @@ export function StaffProfileView({
       </div>
       <DetailTabs
         selected={tab}
+        onSelect={selectTab}
         tabs={[
           { id: "overview", label: "Overview", href: base },
           { id: "role", label: "Role & access", disabled: true },
@@ -206,7 +210,7 @@ export function StaffProfileView({
         )}
         <StaffProfileAside
           profile={{ ...profile, staff, homes }}
-          onManageRole={can.manage ? assignRole : undefined}
+          onManageRole={can.manage && !can.self ? assignRole : undefined}
         />
       </div>
       {can.manage && (

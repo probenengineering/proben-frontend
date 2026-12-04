@@ -26,11 +26,15 @@ const CAUGHT_UP = {
 const savedTime = (at?: number) =>
   at ? new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : undefined;
 
-export function TaskTable({ tasks, loadedAt }: TaskTableData) {
-  const t = useTaskTable(tasks);
+export function TaskTable({ tasks, loadedAt, openId }: TaskTableData & { openId?: string }) {
+  const t = useTaskTable(tasks, openId);
   const completedView = t.status === "completed";
   const completedCount = t.count("completed");
   const caughtUp = t.status === "overdue" || t.status === "needs_attention";
+  // "All tasks" lists open tasks only; when every match is finished, say so instead of "No tasks
+  // match" (the "Show N completed tasks" row below still opens them). QA PBA-49.
+  const allDone = t.status === "all" && t.rows.length === 0 && completedCount > 0;
+  const narrowed = t.query.trim() !== "" || t.source !== "all";
 
   const empty =
     t.total === 0 ? (
@@ -45,9 +49,17 @@ export function TaskTable({ tasks, loadedAt }: TaskTableData) {
         tone="green"
         onAction={() => t.setStatus("upcoming")}
       />
+    ) : allDone && !narrowed ? (
+      <TaskTableEmpty
+        title="You’re all caught up"
+        message="Every task is finished."
+        actionLabel="View completed"
+        tone="green"
+        onAction={() => t.setStatus("completed")}
+      />
     ) : t.rows.length === 0 ? (
       <p className="px-4 py-10 text-center type-ui-14 text-slate-500">
-        No tasks match these filters.
+        {allDone ? "No open tasks match these filters." : "No tasks match these filters."}
       </p>
     ) : null;
 
@@ -84,7 +96,7 @@ export function TaskTable({ tasks, loadedAt }: TaskTableData) {
           {completedView && t.hiddenCount > 0 && (
             <TableFooterButton label={`Show ${t.hiddenCount} more`} onClick={t.showMore} />
           )}
-          {t.status === "all" && completedCount > 0 && (
+          {t.status === "all" && completedCount > 0 && !(allDone && !narrowed) && (
             <TableFooterButton
               tone="muted"
               label={`Show ${completedCount} completed task${completedCount === 1 ? "" : "s"}`}

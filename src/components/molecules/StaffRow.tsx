@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { InitialsAvatar, RoleTag, StatePill, type StatePillTone } from "@/components/atoms";
@@ -32,6 +33,8 @@ export interface StaffRowProps {
   canAssignTasks?: boolean;
   /** messaging.use, and this isn't you: Send message. */
   canMessage?: boolean;
+  /** The signed-in person's own row: no Deactivate or Assign role. */
+  isSelf?: boolean;
   onAction: (action: StaffRowAction, staff: StaffMember) => void;
 }
 
@@ -40,6 +43,7 @@ export function StaffRow({
   canManage,
   canAssignTasks,
   canMessage,
+  isSelf,
   onAction,
 }: StaffRowProps) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -64,7 +68,13 @@ export function StaffRow({
           photoSrc={staff.photoSrc}
         />
         <span className="flex min-w-0 flex-col">
-          <span className="truncate type-ui-14 font-semibold text-slate-900">{staff.name}</span>
+          {/* The name opens the profile, like ⋯ → View profile (QA PBA-63). */}
+          <Link
+            href={`/staff/${staff.id}`}
+            className="truncate type-ui-14 font-semibold text-slate-900 hover:underline"
+          >
+            {staff.name}
+          </Link>
           <span className="truncate type-ui-12-17 text-slate-500">{staff.email}</span>
         </span>
       </span>
@@ -107,6 +117,7 @@ export function StaffRow({
           canManage={canManage}
           canAssignTasks={canAssignTasks}
           canMessage={canMessage}
+          isSelf={isSelf}
           onAction={(action) => onAction(action, staff)}
           onOpenChange={setMenuOpen}
         />

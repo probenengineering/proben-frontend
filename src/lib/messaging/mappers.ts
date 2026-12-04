@@ -17,8 +17,13 @@ import type { ApiConversation, ApiMessage, NameMap } from "./types";
 const COLORS = ["peach", "pink", "orange"] as const;
 const UNKNOWN = "Unknown";
 
+/** First and last word's first letter or digit: "QA Test Group (synthetic)" → "QS", not "Q(". */
 export function initialsOf(name: string) {
-  const words = name.trim().split(/\s+/).filter(Boolean);
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .map((word) => word.replace(/[^\p{L}\p{N}]/gu, ""))
+    .filter(Boolean);
   const first = words[0]?.[0] ?? "";
   const last = words.length > 1 ? (words.at(-1)?.[0] ?? "") : "";
   return (first + last).toUpperCase();
@@ -164,10 +169,10 @@ export function withReaction(
   return { ...message, reactions: staffIds.length ? [...others, reaction] : others };
 }
 
-/** "3m", "5h", "2d" like Figma's chat list. */
-function relativeTime(iso: string | null) {
+/** "3m", "5h", "2d" like Figma's chat list. The chat list re-works it out each minute (useNow). */
+export function relativeTime(iso: string | null | undefined, now = Date.now()) {
   if (!iso) return "";
-  const minutes = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+  const minutes = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000));
   if (minutes < 60) return `${Math.max(1, minutes)}m`;
   if (minutes < 60 * 24) return `${Math.floor(minutes / 60)}h`;
   return `${Math.floor(minutes / (60 * 24))}d`;
@@ -204,6 +209,7 @@ export function toChatPreview(
         : last.preview
       : "No messages yet",
     time: relativeTime(conversation.lastMessageAt ?? conversation.updatedAt),
+    timeAt: conversation.lastMessageAt ?? conversation.updatedAt ?? undefined,
     unread: conversation.unreadCount || undefined,
     avatar: photo
       ? { src: photo }

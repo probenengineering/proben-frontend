@@ -1,6 +1,6 @@
 # Command Center — backend to-do
 
-**Updated 2026-12-03.** Only what the backend still needs to do.
+**Updated 2026-12-04.** Only what the backend still needs to do.
 
 API base: `https://api.probenapp.com`. Swagger: `/api/commandcenter/docs` and
 `/api/messaging/docs`. Errors use the shared shape (`statusCode`, `code`, `message`, `details`).
@@ -12,7 +12,10 @@ Checked against the API with `george.akande.goa@gmail.com`.
 | -------- | --- | ----------------------------------------------- | -------------------------------------- |
 | P1       | M8  | Turn announcements on for the test organisation | Testing announcements                  |
 | P1       | R1  | Seed: change requests and breaks                | Testing swaps and breaks               |
+| P1       | Q1  | Notification wording says "Command Centre"      | QA PBA-31                              |
 | P2       | M7  | Staff photos and online status                  | Photos and online dots on chat avatars |
+| P2       | Q2  | Search: direct-chat participants in results     | Extra requests per DM result (PBA-35)  |
+| P2       | Q3  | Directory search: which fields `q` matches      | New chat picker results (PBA-16)       |
 | Later    | R59 | Sign / acknowledge personal documents           | Nothing yet (no design)                |
 
 ---
@@ -39,7 +42,29 @@ The 2 December handover says these exist "after the seed has been re-run on this
 Please re-run the seed on this build, or tell us whether it only covers the `@demo.proben.test`
 staff accounts and which one to use.
 
+### Q1. Notification wording says "Command Centre"
+
+From the 3 December QA report (PBA-31). Task notifications in `GET /api/notifications/inbox` have
+the body "Open Command Centre to view the update". There's no "Command Centre" in the app, so
+staff don't know where to go. Please change the body to say what happened and where, e.g. "Ada
+assigned you "Fire drill" · due 10 Dec". The app already links "View task" to the task itself
+using `destination.id`, so please keep `destination: { type: "task", id: <taskId> }` set.
+
 ## P2
+
+### Q2. Search: direct-chat participants in results
+
+`GET /api/messaging/search` returns direct conversations with no name and no participants. To
+show "Ada Okafor" instead of "Direct message", the app now fetches each direct chat in the results
+separately. Please return the other participant (`staffId`, `name`) on direct conversations in
+search results.
+
+### Q3. Directory search: which fields `q` matches
+
+`GET /api/identity/directory?q=Elm` returned staff from Willow Court and Oak House (QA PBA-16).
+The app now filters the results itself to name, job title, role and home, but only within the
+first 20 the API returns. Please tell us which fields `q` matches. Ideally it would match name,
+job title, role and home name only.
 
 ### M7. Staff photos and online status
 

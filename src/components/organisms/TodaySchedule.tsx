@@ -59,7 +59,7 @@ export function TodaySchedule({
             {total > 0 ? `${dateLabel} · ${done} of ${total} done` : dateLabel}
           </span>
         </div>
-        <ArrowLink href="/tasks" className="font-inter!">
+        <ArrowLink href="/schedule" className="font-inter!">
           View full schedule
         </ArrowLink>
       </div>

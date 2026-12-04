@@ -4,8 +4,8 @@ import { getTaskTable } from "@/lib/command-center/task-table";
 import { TaskTable } from "./TaskTable";
 
 // My tasks body: loads GET /tasks and renders the table. Reads the session, so render it inside
-// <Suspense>. A load error shows above the (empty) table.
-export async function MyTasks() {
+// <Suspense>. openId opens that task's drawer (notification links). A load error shows above the (empty) table.
+export async function MyTasks({ openId }: { openId?: string }) {
   const { error, tasks, loadedAt } = await getTaskTable();
   return (
     <>
@@ -14,7 +14,7 @@ export async function MyTasks() {
           <EmptyPanel message={error} />
         </div>
       )}
-      <TaskTable tasks={tasks} loadedAt={loadedAt} />
+      <TaskTable tasks={tasks} loadedAt={loadedAt} openId={openId} />
     </>
   );
 }

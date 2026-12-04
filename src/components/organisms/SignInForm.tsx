@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
 import { Button, Divider, Icon, TextLink } from "@/components/atoms";
-import { AuthHeading, FormField, LegalNotice } from "@/components/molecules";
+import { AuthHeading, FormField, LegalNotice, PasswordField } from "@/components/molecules";
 import { useFormComplete } from "@/hooks/useFormComplete";
 import { signIn } from "@/lib/auth/actions";
 import { showToast } from "@/lib/toast";
@@ -61,15 +61,13 @@ export function SignInForm() {
         iconRight={<Icon name="mail" />}
       />
 
-      <FormField
+      <PasswordField
         id="password"
         name="password"
         label="Enter your password"
-        type="password"
         autoComplete="current-password"
         required
         placeholder="Placeholder"
-        iconRight={<Icon name="lock" />}
         below={
           <TextLink href="/forgot-password" className="type-paragraph-sm">
             Forgot Password?

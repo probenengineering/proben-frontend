@@ -1,5 +1,6 @@
 export { AuthHeading, type AuthHeadingProps } from "./AuthHeading";
 export { FormField, type FormFieldProps } from "./FormField";
+export { PasswordField, type PasswordFieldProps } from "./PasswordField";
 export { Toast, type ToastProps } from "./Toast";
 export { OtpInput, type OtpInputProps } from "./OtpInput";
 export { LegalNotice, type LegalNoticeProps } from "./LegalNotice";

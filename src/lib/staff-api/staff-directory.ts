@@ -23,6 +23,8 @@ export interface StaffAccess {
   canAssignTasks: boolean;
   /** messaging.use: Send message (not on your own row); null without it. */
   messaging: { meId: string } | null;
+  /** The signed-in person's staff ID: their own row hides Deactivate and Assign role. */
+  meId?: string;
 }
 
 export interface StaffDirectory extends StaffAccess {
@@ -38,6 +40,7 @@ export async function getStaffAccess(): Promise<StaffAccess> {
   const user = await getCurrentUser();
   const permissions = user?.permissions;
   return {
+    meId: user?.id || undefined,
     messaging:
       user && canPersonally(permissions, PERMISSIONS.messagingUse) ? { meId: user.id } : null,
     canManage: canPersonally(permissions, PERMISSIONS.staffManage),

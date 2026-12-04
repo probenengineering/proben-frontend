@@ -28,16 +28,38 @@ interface DirectoryItem {
   jobTitle?: string | null;
   activated?: boolean;
   homes?: { name: string; isPrimary?: boolean }[];
-  roles?: { name: string }[];
+  roles?: { name: string; homeId?: string | null }[];
 }
 
 const SEARCH_LIMIT = 20;
 
-function toCandidate(item: DirectoryItem): StaffCandidate {
-  const name =
-    item.displayName || [item.firstName, item.lastName].filter(Boolean).join(" ") || "Staff";
-  const home = (item.homes?.find((h) => h.isPrimary) ?? item.homes?.[0])?.name;
-  const role = item.jobTitle || item.roles?.[0]?.name;
+const nameOf = (item: DirectoryItem) =>
+  item.displayName || [item.firstName, item.lastName].filter(Boolean).join(" ") || "Staff";
+
+const has = (value: string | null | undefined, q: string) =>
+  !!value && value.toLowerCase().includes(q);
+
+/**
+ * The directory's `q` also matches fields the picker doesn't show (Elm → people at other homes),
+ * so results are kept to a name, role or home containing the search, ignoring case.
+ */
+const matches = (item: DirectoryItem, q: string) =>
+  [nameOf(item), item.firstName, item.lastName, item.jobTitle].some((v) => has(v, q)) ||
+  !!item.roles?.some((r) => has(r.name, q)) ||
+  !!item.homes?.some((h) => has(h.name, q));
+
+function toCandidate(item: DirectoryItem, q = ""): StaffCandidate {
+  const name = nameOf(item);
+  // The home that matched the search, else their primary home.
+  const home = (
+    (q ? item.homes?.find((h) => has(h.name, q)) : undefined) ??
+    item.homes?.find((h) => h.isPrimary) ??
+    item.homes?.[0]
+  )?.name;
+  // Same label as Staff (All staff, Assign task, the header): a provider-wide role first, then
+  // any role, then the job title (QA PBA-62).
+  const role =
+    (item.roles?.find((r) => !r.homeId) ?? item.roles?.[0])?.name || item.jobTitle || undefined;
   return {
     id: item.id,
     name,
@@ -62,6 +84,7 @@ export async function searchStaff(
 ): Promise<ActionResult<StaffCandidate[]>> {
   try {
     const q = String(query ?? "").trim();
+    const lower = q.toLowerCase();
     const page = (roleId?: string) => {
       const params = new URLSearchParams({ limit: String(SEARCH_LIMIT) });
       if (q) params.set("q", q);
@@ -75,8 +98,9 @@ export async function searchStaff(
     const items = pages
       .flatMap((p) => p.items)
       .filter((i) => i.activated !== false && i.id !== me?.id && !seen.has(i.id) && seen.add(i.id))
+      .filter((i) => !lower || matches(i, lower))
       .sort((a, b) => (a.displayName ?? "").localeCompare(b.displayName ?? ""));
-    return { ok: true, data: items.slice(0, SEARCH_LIMIT).map(toCandidate) };
+    return { ok: true, data: items.slice(0, SEARCH_LIMIT).map((i) => toCandidate(i, lower)) };
   } catch (error) {
     return { ok: false, error: errorMessage(error) };
   }

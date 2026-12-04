@@ -93,7 +93,11 @@ async function requireUser() {
   return me;
 }
 
-export async function loadInbox(filters: InboxFilters = DEFAULT_FILTERS): Promise<Inbox> {
+export async function loadInbox(
+  filters: InboxFilters = DEFAULT_FILTERS,
+  /** The open chat: listed even if the list doesn't have it yet (a group just created). */
+  open?: ApiConversation,
+): Promise<Inbox> {
   const me = await requireUser();
   let conversations: ApiConversation[];
   let shown: ApiConversation[];
@@ -107,8 +111,8 @@ export async function loadInbox(filters: InboxFilters = DEFAULT_FILTERS): Promis
       listConversations(),
       isFiltered(filters) ? listConversations(toApiQuery(filters)) : null,
     ]);
-    conversations = all;
-    shown = orderChats(matching ?? all, filters);
+    conversations = open && !all.some((c) => c.id === open.id) ? [open, ...all] : all;
+    shown = orderChats(matching ?? conversations, filters);
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) sessionEnded(error);
     const base = {
@@ -170,7 +174,7 @@ export const loadChat = cache(async function loadChat(
   conversationId: string,
   filters: InboxFilters = DEFAULT_FILTERS,
 ): Promise<ChatScreen> {
-  const inbox = await loadInbox(filters);
+  await requireUser();
   let conversation: ApiConversation;
   let page: MessagePage;
   try {
@@ -179,9 +183,12 @@ export const loadChat = cache(async function loadChat(
       getMessages(conversationId),
     ]);
   } catch (error) {
-    if (error instanceof ApiError && (error.status === 404 || error.status === 400)) notFound();
+    // Unknown, malformed or not yours (403): the "Chat not found" screen (not-found.tsx).
+    if (error instanceof ApiError && [400, 403, 404].includes(error.status)) notFound();
+    if (error instanceof ApiError && error.status === 401) sessionEnded(error);
     throw error;
   }
+  const inbox = await loadInbox(filters, conversation);
   // Senders, plus the people system events name ("Alison added John and Tunde").
   const senders = [
     ...new Set(page.items.flatMap((m) => [m.senderId ?? "", ...eventStaffIds(m)])),

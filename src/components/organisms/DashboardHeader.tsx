@@ -47,7 +47,9 @@ export function DashboardHeader({ greeting, wideSearch, title, action }: Dashboa
         </div>
       </div>
 
-      <div className="px-5 pb-4 lg:absolute lg:top-1/2 lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:p-0">
+      {/* Centred in the card from xl; between lg and xl it sits in the row between title and
+          action so it can't cover them (Time off at ~1050px). */}
+      <div className="px-5 pb-4 lg:flex lg:min-w-0 lg:flex-1 lg:justify-center lg:px-6 lg:pb-0 xl:absolute xl:top-1/2 xl:left-1/2 xl:-translate-x-1/2 xl:-translate-y-1/2 xl:p-0">
         <GlobalSearchTrigger className={wideSearch ? "w-full lg:w-80" : "w-full lg:w-60.25"} />
       </div>
 

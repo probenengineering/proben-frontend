@@ -1,6 +1,8 @@
 "use server";
 
 import { errorMessage } from "@/lib/auth/api";
+import { getCurrentUser } from "@/lib/auth/user";
+import { initialsOf } from "@/lib/avatar-tint";
 import {
   commandCenter,
   getTimezone,
@@ -11,6 +13,7 @@ import {
 } from "@/lib/command-center/api";
 import { addDays, dayKey, formatDay, formatTime, startOfDay } from "@/lib/command-center/time";
 import type { ApiHome } from "@/lib/command-center/types";
+import { getConversation, lookupNames } from "@/lib/messaging/api";
 import type { QuickAction, SearchItem, SearchResults } from "@/types/search";
 
 // Global search (Figma 60:14989 – 60:15643). GET /search?q= (2+ characters) returns tasks, events,
@@ -56,13 +59,23 @@ interface Person {
   jobTitle?: string | null;
 }
 
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("");
+/** Direct chat id → the other person's name (search results don't carry participants). */
+async function directChatNames(ids: string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  try {
+    const [me, chats] = await Promise.all([
+      getCurrentUser(),
+      Promise.all(ids.map((id) => getConversation(id).catch(() => null))),
+    ]);
+    const others = chats.map((c) => c?.participants.find((p) => p !== me?.id) ?? "");
+    const names = await lookupNames(others);
+    return new Map(
+      chats.flatMap((c, i) => (c && names[others[i]] ? [[c.id, names[others[i]]] as const] : [])),
+    );
+  } catch {
+    return new Map();
+  }
+}
 
 function ago(iso: string | null | undefined, now: number, tz: string) {
   if (!iso) return undefined;
@@ -90,16 +103,22 @@ export async function searchAction(query: string): Promise<SearchResults> {
     const chatNames = new Map(conversations.map((c) => [c.id, c.name]));
     const items: SearchItem[] = [];
 
+    // Direct chats come back unnamed: title them with the other person.
+    const people = await directChatNames(
+      conversations.filter((c) => c.type === "direct" && !c.name).map((c) => c.id),
+    );
     for (const c of conversations) {
       const kind = CONVERSATION_KIND[c.type] ?? "Conversation";
-      const title = c.name || kind;
+      const direct = c.type === "direct";
+      const title = c.name || people.get(c.id) || kind;
       items.push({
         id: `conversation-${c.id}`,
-        scope: "people",
+        // A direct chat is a person; groups and announcement channels list with Messages.
+        scope: direct ? "people" : "messages",
         title,
-        detail: c.name ? kind : undefined,
+        detail: title !== kind ? kind : undefined,
         href: `/messages/${encodeURIComponent(c.id)}`,
-        initials: initials(title),
+        initials: initialsOf(title),
         tone: c.type === "direct" ? "sky" : "purple",
       });
     }
@@ -112,7 +131,7 @@ export async function searchAction(query: string): Promise<SearchResults> {
         title: name,
         detail: ["Person", p.jobTitle].filter(Boolean).join(" · "),
         href: "/messages",
-        initials: initials(name),
+        initials: initialsOf(name),
         tone: "sky",
       });
     }

@@ -43,6 +43,7 @@ export default async function StaffPage({
         canManage={directory.canManage}
         canAssignTasks={directory.canAssignTasks}
         messaging={directory.messaging}
+        meId={directory.meId}
       />
     </TasksTemplate>
   );

@@ -24,6 +24,8 @@ export interface StaffProfileMenuProps {
   canManage: boolean;
   /** messaging.use, and this isn't you: Send message (active people only). */
   canMessage: boolean;
+  /** Your own profile: Assign role and Deactivate / Reactivate are left out. */
+  isSelf?: boolean;
   /** Invited, but the invitation was never sent. */
   notInvited: boolean;
   /** While a change is saving. */
@@ -60,6 +62,7 @@ export function StaffProfileMenu({
   status,
   canManage,
   canMessage,
+  isSelf,
   notInvited,
   disabled,
   onAction,
@@ -94,12 +97,14 @@ export function StaffProfileMenu({
           )}
           {canManage && (
             <>
-              <Item
-                icon="menu-role-18"
-                label="Assign role"
-                disabled={disabled || inactive}
-                onClick={() => pick("role")}
-              />
+              {!isSelf && (
+                <Item
+                  icon="menu-role-18"
+                  label="Assign role"
+                  disabled={disabled || inactive}
+                  onClick={() => pick("role")}
+                />
+              )}
               <Item
                 icon="menu-homes-18"
                 label="Assign homes"
@@ -112,8 +117,8 @@ export function StaffProfileMenu({
                 disabled={disabled || status !== "pending"}
                 onClick={() => pick("invite")}
               />
-              <span className="h-px w-54 bg-slate-200" />
-              {inactive ? (
+              {!isSelf && <span className="h-px w-54 bg-slate-200" />}
+              {isSelf ? null : inactive ? (
                 <Item
                   icon="menu-people-18"
                   label="Reactivate"

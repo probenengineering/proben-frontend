@@ -21,6 +21,8 @@ export interface StaffTableProps {
   canAssignTasks?: boolean;
   /** messaging.use: Send message on other active people's rows. */
   messaging?: { meId: string } | null;
+  /** The signed-in person (their row hides self-destructive actions). */
+  meId?: string;
   onAction?: (action: StaffRowAction, staff: StaffMember) => void;
 }
 
@@ -38,6 +40,7 @@ export function StaffTable({
   canManage,
   canAssignTasks,
   messaging,
+  meId,
   onAction = () => {},
 }: StaffTableProps) {
   return (
@@ -61,6 +64,7 @@ export function StaffTable({
                 canManage={canManage}
                 canAssignTasks={canAssignTasks}
                 canMessage={!!messaging && staff.id !== messaging.meId}
+                isSelf={!!meId && staff.id === meId}
                 onAction={onAction}
               />
             ))

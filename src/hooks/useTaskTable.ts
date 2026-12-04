@@ -23,14 +23,15 @@ export type TaskSort = "due" | "recent";
 
 const FIRST_PAGE = 5;
 
-export function useTaskTable(tasks: TaskTableItem[]) {
+/** openId: a task to open on arrival, e.g. from a notification (/tasks?task=<id>). */
+export function useTaskTable(tasks: TaskTableItem[], initialOpenId?: string) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [status, setStatusState] = useState<StatusFilter>("all");
   const [source, setSource] = useState<SourceFilter>("all");
   const [pickedSort, setSort] = useState<TaskSort | null>(null);
   const [expanded, setExpanded] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(initialOpenId ?? null);
   const [finished, setFinished] = useState<Record<string, number>>({});
   const [pending, startTransition] = useTransition();
   const online = useOnlineStatus();

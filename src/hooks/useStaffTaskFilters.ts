@@ -20,7 +20,10 @@ import {
 // the API (GET /admin/tasks). The current rows stay on screen while the next ones load; a slower,
 // older response never replaces a newer one. Typing waits 300ms. Changing the search, filter or
 // sort goes back to page 1. The task just assigned (`pinned`) sits on top of the unfiltered first
-// page, highlighted (103:20339). The stats keep the unsearched totals.
+// page, highlighted (103:20339), until the person changes the search, filter, sort or page; from
+// then on the chosen order wins (QA PBA-69: it sat above overdue tasks under "Sort: Due date").
+// If the page already has it, it stays in its sorted place (still highlighted). The stats keep the
+// unsearched totals.
 export { STAFF_TASK_FILTERS, STAFF_TASK_SORTS };
 export type { StaffTaskFilter, StaffTaskSort };
 
@@ -36,6 +39,13 @@ export function useStaffTaskFilters(initial: StaffTaskListResult, pinned: StaffT
   const [loading, setLoading] = useState(false);
   const latest = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** The list was re-run by the person since `pinned` arrived (a new pinned task resets it). */
+  const [touched, setTouched] = useState(false);
+  const [pinnedId, setPinnedId] = useState(pinned?.id);
+  if (pinned?.id !== pinnedId) {
+    setPinnedId(pinned?.id);
+    setTouched(false);
+  }
 
   // New server data (after a task is assigned or cancelled, the page refreshes): the totals
   // always update; the rows only when the list shows the default first page. A search, filter or
@@ -72,16 +82,22 @@ export function useStaffTaskFilters(initial: StaffTaskListResult, pinned: StaffT
   const update = (patch: Partial<StaffTaskListParams>, delay = 0) => {
     const next = { ...params, page: 0, ...patch };
     setParams(next);
+    setTouched(true);
     clearTimeout(timer.current);
     if (delay) timer.current = setTimeout(() => void load(next), delay);
     else void load(next);
   };
 
   const pinnedOnTop =
-    pinned && data.page === 0 && !params.q.trim() && params.filter === "none" ? pinned : null;
-  const rows = pinnedOnTop
-    ? [pinnedOnTop, ...data.rows.filter((t) => t.id !== pinnedOnTop.id)]
-    : data.rows;
+    pinned &&
+    !touched &&
+    data.page === 0 &&
+    !params.q.trim() &&
+    params.filter === "none" &&
+    !data.rows.some((t) => t.id === pinned.id)
+      ? pinned
+      : null;
+  const rows = pinnedOnTop ? [pinnedOnTop, ...data.rows] : data.rows;
   const start = data.page * STAFF_TASK_PAGE_SIZE;
 
   return {

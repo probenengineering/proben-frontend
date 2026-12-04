@@ -13,13 +13,19 @@ export const metadata: Metadata = {
 };
 
 // My tasks (Figma 60:11012): the task table. The calendar lives under Today's Schedule.
-export default function TasksPage() {
+// ?task=<id> opens that task's drawer (the "View task" link on a notification).
+export default async function TasksPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ task?: string | string[] }>;
+}) {
+  const { task } = await searchParams;
   return (
     <TasksTemplate
       header={<DashboardHeader />}
       tabs={<DashboardTabs tabs={DASHBOARD_TABS} selected="My Tasks" />}
     >
-      <MyTasks />
+      <MyTasks openId={typeof task === "string" && task ? task : undefined} />
     </TasksTemplate>
   );
 }

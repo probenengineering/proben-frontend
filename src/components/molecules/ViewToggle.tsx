@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Chip, type IconName } from "@/components/atoms";
 import { cn } from "@/lib/utils";
 
-// View switch: outline chips (18px icons). Defaults to My Tasks' "Calender" / "List", which link
+// View switch: outline chips (18px icons). Defaults to My Tasks' "Calendar" / "List", which link
 // to their routes; My Homes passes HOME_VIEWS ("List" / "Section") with onChange, switching in place.
 export interface ViewOption {
   id: string;
@@ -14,12 +14,12 @@ export interface ViewOption {
 }
 
 export const TASK_VIEWS: ViewOption[] = [
-  { id: "calendar", label: "Calender", icon: "calendar", href: "/tasks" },
+  { id: "calendar", label: "Calendar", icon: "calendar", href: "/tasks" },
   { id: "list", label: "List", icon: "task", href: "/tasks/list" },
 ];
 
 export const SCHEDULE_VIEWS: ViewOption[] = [
-  { id: "calendar", label: "Calender", icon: "calendar", href: "/schedule" },
+  { id: "calendar", label: "Calendar", icon: "calendar", href: "/schedule" },
   { id: "list", label: "List", icon: "task", href: "/schedule/list" },
 ];
 

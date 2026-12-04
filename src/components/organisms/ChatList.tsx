@@ -4,7 +4,9 @@ import { Fragment, useState } from "react";
 
 import { Avatar, Chip, Separator } from "@/components/atoms";
 import { AvatarPair, ChatListItem, ChatSection, EmptyState } from "@/components/molecules";
+import { useNow } from "@/hooks/useNow";
 import type { ChatAvatarData, ChatSectionData } from "@/lib/chat-types";
+import { relativeTime } from "@/lib/messaging/mappers";
 
 import { InboxNewActions } from "./InboxNewActions";
 
@@ -58,6 +60,8 @@ export function ChatList({
   canStart,
 }: ChatListProps) {
   const [tab, setTab] = useState<ChatTab>(defaultTab);
+  // "3m" ticks on while the list is open (the server's label until hydrated).
+  const now = useNow();
   const shown =
     tab === "chats" ? sections : tab === "groups" ? groupSections : announcementSections;
   const empty = error ?? (shown.every((s) => s.chats.length === 0) ? EMPTY[tab] : undefined);
@@ -91,10 +95,11 @@ export function ChatList({
           <Fragment key={section.title}>
             <Separator />
             <ChatSection title={section.title} arrow={section.arrow} collapsed={section.collapsed}>
-              {section.chats.map(({ id, avatar, ...chat }) => (
+              {section.chats.map(({ id, avatar, timeAt, ...chat }) => (
                 <ChatListItem
                   key={id}
                   {...chat}
+                  time={now !== null && timeAt ? relativeTime(timeAt, now) : chat.time}
                   avatar={<ChatAvatar avatar={avatar} />}
                   group={Array.isArray(avatar)}
                 />

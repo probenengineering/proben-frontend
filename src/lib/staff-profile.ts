@@ -73,4 +73,6 @@ export interface ProfileAbilities {
   assignTasks: boolean;
   /** messaging.use, and the profile isn't yours: Send message. */
   message: boolean;
+  /** Your own profile: no Deactivate or Assign role (QA PBA-61). */
+  self: boolean;
 }

@@ -17,9 +17,11 @@ export function avatarTint(name: string) {
   return AVATAR_TINTS[h % AVATAR_TINTS.length];
 }
 
+/** First two words' first letter or digit; punctuation ("(synthetic)") is skipped. */
 export const initialsOf = (name: string) =>
   name
     .split(/\s+/)
+    .map((w) => w.replace(/[^\p{L}\p{N}]/gu, ""))
     .filter(Boolean)
     .slice(0, 2)
     .map((w) => w[0]!.toUpperCase())

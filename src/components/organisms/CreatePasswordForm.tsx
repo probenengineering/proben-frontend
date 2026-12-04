@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { Button, Icon } from "@/components/atoms";
-import { AuthHeading, FormField } from "@/components/molecules";
+import { Button } from "@/components/atoms";
+import { AuthHeading, PasswordField } from "@/components/molecules";
 import { useFormComplete } from "@/hooks/useFormComplete";
 import { createPassword } from "@/lib/auth/actions";
 import { showToast } from "@/lib/toast";
@@ -72,26 +72,22 @@ export function CreatePasswordForm() {
         promptClassName="max-w-77.5"
       />
 
-      <FormField
+      <PasswordField
         id="new-password"
         name="password"
         label="Enter your password"
-        type="password"
         autoComplete="new-password"
         required
         placeholder="••••••••"
-        iconRight={<Icon name="lock" />}
       />
 
-      <FormField
+      <PasswordField
         id="confirm-password"
         name="confirmPassword"
         label="Confirm password"
-        type="password"
         autoComplete="new-password"
         required
         placeholder="••••••••"
-        iconRight={<Icon name="lock" />}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? "password-error" : undefined}
         below={

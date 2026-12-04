@@ -109,6 +109,7 @@ export async function getStaffProfilePage(id: string): Promise<ProfilePageResult
         !!user &&
         user.id !== person.id &&
         canPersonally(user.permissions, PERMISSIONS.messagingUse),
+      self: !!user?.id && user.id === person.id,
     },
   };
 }

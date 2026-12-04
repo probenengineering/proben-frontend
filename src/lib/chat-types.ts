@@ -58,7 +58,10 @@ export interface ChatPreviewData {
   id: string;
   name: string;
   preview: string;
+  /** "3m" when loaded. */
   time: string;
+  /** When `time` counts from (ISO), so open lists can keep it current. */
+  timeAt?: string;
   timeVariant?: "default" | "caption";
   unread?: number;
   /** One avatar, or two for a group. */

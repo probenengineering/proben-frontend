@@ -97,7 +97,7 @@ function hrefOf(d: ApiInboxItem["destination"], category: string) {
   const home = d?.homeId && `/homes/${encodeURIComponent(d.homeId)}`;
   switch (d?.type) {
     case "task":
-      return "/tasks/list";
+      return d.id ? `/tasks?task=${encodeURIComponent(d.id)}` : "/tasks";
     case "shift":
     case "event":
       return "/schedule";

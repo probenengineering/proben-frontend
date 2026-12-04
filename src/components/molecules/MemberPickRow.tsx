@@ -54,6 +54,7 @@ export function MemberPickRow({
       type="button"
       role="checkbox"
       aria-checked={!!picked}
+      aria-label={detail ? `${name}, ${detail}` : name}
       disabled={disabled}
       onClick={onToggle}
       className={cn(
